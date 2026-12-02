@@ -1,0 +1,233 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Search, Loader2, SlidersHorizontal, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { ProductCard } from "@/components/products/product-card";
+import { CategoryFilter } from "@/components/products/category-filter";
+import type { Product } from "@/types";
+
+const PAGE_SIZE = 12;
+
+export function ProductsClient() {
+  const searchParams = useSearchParams();
+  const initialQuery = searchParams.get("q") ?? "";
+  const initialCategory = searchParams.get("category") ?? "all";
+
+  const [products, setProducts] = useState<Product[]>([]);
+  const [total, setTotal] = useState(0);
+  const [skip, setSkip] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState(initialQuery);
+  const [debouncedQuery, setDebouncedQuery] = useState(initialQuery);
+  const [category, setCategory] = useState(initialCategory);
+  const [showFilters, setShowFilters] = useState(false);
+
+  // Debounce search
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedQuery(query), 400);
+    return () => clearTimeout(t);
+  }, [query]);
+
+  const buildUrl = useCallback(
+    (currentSkip: number) => {
+      const params = new URLSearchParams();
+      params.set("limit", String(PAGE_SIZE));
+      params.set("skip", String(currentSkip));
+      if (debouncedQuery) params.set("q", debouncedQuery);
+
+      let base = "https://dummyjson.com/products";
+      if (category !== "all") {
+        base = `https://dummyjson.com/products/category/${category}`;
+      }
+      return `${base}?${params.toString()}`;
+    },
+    [debouncedQuery, category]
+  );
+
+  // Reset & fetch when filters change
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    setSkip(0);
+
+    fetch(buildUrl(0))
+      .then((res) => {
+        if (!res.ok) throw new Error("Failed to load");
+        return res.json();
+      })
+      .then((data) => {
+        if (cancelled) return;
+        setProducts(data.products);
+        setTotal(data.total);
+        setSkip(data.products.length);
+      })
+      .catch(() => {
+        if (!cancelled) setError("Gagal memuat produk. Periksa koneksi internet.");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [buildUrl]);
+
+  const loadMore = async () => {
+    if (loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const res = await fetch(buildUrl(skip));
+      const data = await res.json();
+      setProducts((prev) => [...prev, ...data.products]);
+      setSkip((prev) => prev + data.products.length);
+    } catch {
+      setError("Gagal memuat produk tambahan.");
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
+  const hasMore = skip < total && products.length > 0;
+
+  const handleCategory = (cat: string) => {
+    setCategory(cat);
+    // keep search query
+  };
+
+  const resetAll = () => {
+    setCategory("all");
+    setQuery("");
+    setDebouncedQuery("");
+  };
+
+  const activeFilters = useMemo(() => {
+    let count = 0;
+    if (category !== "all") count++;
+    if (debouncedQuery) count++;
+    return count;
+  }, [category, debouncedQuery]);
+
+  return (
+    <div className="container mx-auto px-4 py-10 md:py-14 md:px-6">
+      {/* Header */}
+      <div className="mb-8">
+        <h1 className="text-3xl md:text-4xl font-bold mb-2">All Products</h1>
+        <p className="text-muted-foreground">
+          {loading ? "Loading products…" : `${total} products found`}
+          {category !== "all" && ` in “${category.replace("-", " ")}”`}
+          {debouncedQuery && ` for “${debouncedQuery}”`}
+        </p>
+      </div>
+
+      {/* Search + filter toggle */}
+      <div className="flex flex-col sm:flex-row gap-3 mb-6">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            type="search"
+            placeholder="Search products by name…"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            className="pl-9 h-11 rounded-lg"
+          />
+        </div>
+        <Button
+          variant="outline"
+          className="h-11 rounded-lg gap-2 sm:w-auto"
+          onClick={() => setShowFilters((v) => !v)}
+        >
+          <SlidersHorizontal className="h-4 w-4" />
+          Filters
+          {activeFilters > 0 && (
+            <span className="ml-1 rounded-full bg-primary text-primary-foreground text-xs px-2 py-0.5">
+              {activeFilters}
+            </span>
+          )}
+        </Button>
+        {activeFilters > 0 && (
+          <Button
+            variant="ghost"
+            className="h-11 rounded-lg gap-2 text-muted-foreground"
+            onClick={resetAll}
+          >
+            <X className="h-4 w-4" /> Reset
+          </Button>
+        )}
+      </div>
+
+      {/* Category filters */}
+      <div
+        className={`overflow-hidden transition-all mb-8 ${
+          showFilters ? "max-h-[800px] opacity-100" : "max-h-0 opacity-0 sm:max-h-[800px] sm:opacity-100"
+        }`}
+      >
+        <CategoryFilter selected={category} onSelect={handleCategory} />
+      </div>
+
+      {/* States */}
+      {error && (
+        <div className="rounded-xl border border-destructive/40 bg-destructive/5 p-6 text-center text-destructive mb-8">
+          {error}
+        </div>
+      )}
+
+      {loading ? (
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <div key={i} className="space-y-3">
+              <div className="aspect-square rounded-xl bg-muted animate-pulse" />
+              <div className="h-4 w-3/4 rounded bg-muted animate-pulse" />
+              <div className="h-4 w-1/2 rounded bg-muted animate-pulse" />
+            </div>
+          ))}
+        </div>
+      ) : products.length === 0 ? (
+        <div className="text-center py-20">
+          <p className="text-5xl mb-4">🔍</p>
+          <h3 className="text-xl font-semibold mb-2">No products found</h3>
+          <p className="text-muted-foreground mb-6">
+            Coba kata kunci lain atau reset filter.
+          </p>
+          <Button onClick={resetAll} className="rounded-full">
+            Reset Filters
+          </Button>
+        </div>
+      ) : (
+        <>
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+            {products.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
+
+          {hasMore && (
+            <div className="mt-12 text-center">
+              <Button
+                size="lg"
+                variant="outline"
+                onClick={loadMore}
+                disabled={loadingMore}
+                className="rounded-full px-8 h-12"
+              >
+                {loadingMore ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Loading…
+                  </>
+                ) : (
+                  `Load More (${products.length}/${total})`
+                )}
+              </Button>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
