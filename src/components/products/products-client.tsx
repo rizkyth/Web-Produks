@@ -28,6 +28,7 @@ export function ProductsClient() {
   const [debouncedQuery, setDebouncedQuery] = useState(initialQuery);
   const [category, setCategory] = useState(initialCategory);
   const [showFilters, setShowFilters] = useState(false);
+  const [retryKey, setRetryKey] = useState(0);
 
   // Debounce search
   useEffect(() => {
@@ -42,8 +43,10 @@ export function ProductsClient() {
       params.set("skip", String(currentSkip));
       if (debouncedQuery) params.set("q", debouncedQuery);
 
-      let base = "https://dummyjson.com/products";
-      if (category !== "all") {
+      let base = debouncedQuery
+        ? "https://dummyjson.com/products/search"
+        : "https://dummyjson.com/products";
+      if (category !== "all" && !debouncedQuery) {
         base = `https://dummyjson.com/products/category/${category}`;
       }
       return `${base}?${params.toString()}`;
@@ -58,40 +61,87 @@ export function ProductsClient() {
     setError(null);
     setSkip(0);
 
-    fetch(buildUrl(0))
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10_000);
+
+    fetch(buildUrl(0), { signal: controller.signal })
       .then((res) => {
-        if (!res.ok) throw new Error("Failed to load");
+        if (!res.ok) {
+          throw new Error(
+            res.status === 404
+              ? "Produk tidak ditemukan."
+              : "Layanan sedang bermasalah. Silakan coba lagi."
+          );
+        }
+        const contentType = res.headers.get("content-type") ?? "";
+        if (!contentType.includes("application/json")) {
+          throw new SyntaxError("Respons server tidak valid.");
+        }
         return res.json();
       })
       .then((data) => {
         if (cancelled) return;
+        if (!Array.isArray(data?.products) || typeof data?.total !== "number") {
+          throw new SyntaxError("Format respons produk tidak valid.");
+        }
         setProducts(data.products);
         setTotal(data.total);
         setSkip(data.products.length);
       })
-      .catch(() => {
-        if (!cancelled) setError("Gagal memuat produk. Periksa koneksi internet.");
+      .catch((caught) => {
+        if (cancelled) return;
+        if (!navigator.onLine) {
+          setError("Kamu sedang offline. Periksa koneksi internet lalu coba lagi.");
+        } else if (caught instanceof DOMException && caught.name === "AbortError") {
+          setError("Permintaan terlalu lama. Silakan coba lagi.");
+        } else if (caught instanceof SyntaxError) {
+          setError("Respons server tidak dapat dibaca.");
+        } else {
+          setError(caught instanceof Error ? caught.message : "Gagal memuat produk.");
+        }
       })
       .finally(() => {
+        clearTimeout(timeout);
         if (!cancelled) setLoading(false);
       });
 
     return () => {
       cancelled = true;
+      clearTimeout(timeout);
+      controller.abort();
     };
-  }, [buildUrl]);
+  }, [buildUrl, retryKey]);
 
   const loadMore = async () => {
     if (loadingMore) return;
     setLoadingMore(true);
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10_000);
     try {
-      const res = await fetch(buildUrl(skip));
+      const res = await fetch(buildUrl(skip), { signal: controller.signal });
+      if (!res.ok) throw new Error("Gagal memuat produk tambahan.");
+      const contentType = res.headers.get("content-type") ?? "";
+      if (!contentType.includes("application/json")) {
+        throw new SyntaxError("Format respons produk tidak valid.");
+      }
       const data = await res.json();
+      if (!Array.isArray(data?.products) || typeof data?.total !== "number") {
+        throw new SyntaxError("Format respons produk tidak valid.");
+      }
       setProducts((prev) => [...prev, ...data.products]);
       setSkip((prev) => prev + data.products.length);
-    } catch {
-      setError("Gagal memuat produk tambahan.");
+    } catch (caught) {
+      if (!navigator.onLine) {
+        setError("Kamu sedang offline. Periksa koneksi internet lalu coba lagi.");
+      } else if (caught instanceof DOMException && caught.name === "AbortError") {
+        setError("Permintaan produk tambahan terlalu lama. Silakan coba lagi.");
+      } else if (caught instanceof SyntaxError) {
+        setError("Respons server tidak dapat dibaca.");
+      } else {
+        setError(caught instanceof Error ? caught.message : "Gagal memuat produk tambahan.");
+      }
     } finally {
+      clearTimeout(timeout);
       setLoadingMore(false);
     }
   };
@@ -184,8 +234,16 @@ export function ProductsClient() {
 
       {/* States */}
       {error && (
-        <div className="rounded-xl border border-destructive/40 bg-destructive/5 p-6 text-center text-destructive mb-8">
-          {error}
+        <div className="rounded-xl border border-destructive/40 bg-destructive/5 p-6 text-center mb-8 space-y-4">
+          <p className="text-destructive">{error}</p>
+          <Button
+            type="button"
+            variant="outline"
+            className="rounded-full"
+            onClick={() => setRetryKey((value) => value + 1)}
+          >
+            Coba Lagi
+          </Button>
         </div>
       )}
 
