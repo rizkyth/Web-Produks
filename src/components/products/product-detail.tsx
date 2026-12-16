@@ -11,19 +11,6 @@ import { cn, capitalize, getDiscountedPrice } from "@/lib/utils";
 export function ProductDetail({ product }: { product: Product }) {
   const discountedPrice = getDiscountedPrice(product.price, product.discountPercentage);
   const savings = product.price - discountedPrice;
-  const initials = product.brand
-    .split(" ")
-    .map((w) => w[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-
-  const statusColor =
-    product.availabilityStatus === "In Stock"
-      ? "text-green-600 dark:text-green-400"
-      : product.availabilityStatus === "Low Stock"
-        ? "text-amber-600 dark:text-amber-400"
-        : "text-red-600 dark:text-red-400";
 
   return (
     <div className="container mx-auto px-4 py-8 md:py-12 md:px-6 max-w-7xl">
@@ -217,7 +204,9 @@ export function ProductDetail({ product }: { product: Product }) {
                   ))}
                 </div>
               </div>
-              <p className="text-sm text-muted-foreground leading-relaxed">"{review.comment}"</p>
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                &ldquo;{review.comment}&rdquo;
+              </p>
             </div>
           ))}
         </div>

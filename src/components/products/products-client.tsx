@@ -21,14 +21,23 @@ export function ProductsClient() {
   const [products, setProducts] = useState<Product[]>([]);
   const [total, setTotal] = useState(0);
   const [skip, setSkip] = useState(0);
-  const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const [failure, setFailure] = useState<{ key: string; message: string } | null>(null);
   const [query, setQuery] = useState(initialQuery);
   const [debouncedQuery, setDebouncedQuery] = useState(initialQuery);
   const [category, setCategory] = useState(initialCategory);
   const [showFilters, setShowFilters] = useState(false);
   const [retryKey, setRetryKey] = useState(0);
+
+  // Identifies the active filter combination. `loading` and `error` are derived
+  // from it instead of being reset synchronously inside the fetch effect.
+  const requestKey = useMemo(
+    () => `${debouncedQuery}|${category}|${retryKey}`,
+    [debouncedQuery, category, retryKey]
+  );
+  const loading = loadedKey !== requestKey && failure?.key !== requestKey;
+  const error = failure?.key === requestKey ? failure.message : null;
 
   // Debounce search
   useEffect(() => {
@@ -54,12 +63,10 @@ export function ProductsClient() {
     [debouncedQuery, category]
   );
 
-  // Reset & fetch when filters change
+  // Fetch when filters change; all state updates happen asynchronously in the
+  // promise callbacks so the effect body never calls setState synchronously.
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setError(null);
-    setSkip(0);
 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 10_000);
@@ -84,25 +91,31 @@ export function ProductsClient() {
         if (!Array.isArray(data?.products) || typeof data?.total !== "number") {
           throw new SyntaxError("Format respons produk tidak valid.");
         }
+        setLoadedKey(requestKey);
+        setFailure(null);
         setProducts(data.products);
         setTotal(data.total);
         setSkip(data.products.length);
       })
       .catch((caught) => {
         if (cancelled) return;
+        let msg = "Gagal memuat produk.";
         if (!navigator.onLine) {
-          setError("Kamu sedang offline. Periksa koneksi internet lalu coba lagi.");
+          msg = "Kamu sedang offline. Periksa koneksi internet lalu coba lagi.";
         } else if (caught instanceof DOMException && caught.name === "AbortError") {
-          setError("Permintaan terlalu lama. Silakan coba lagi.");
+          msg = "Permintaan terlalu lama. Silakan coba lagi.";
         } else if (caught instanceof SyntaxError) {
-          setError("Respons server tidak dapat dibaca.");
-        } else {
-          setError(caught instanceof Error ? caught.message : "Gagal memuat produk.");
+          msg = "Respons server tidak dapat dibaca.";
+        } else if (caught instanceof Error) {
+          msg = caught.message;
         }
+        setFailure({
+          key: requestKey,
+          message: msg,
+        });
       })
       .finally(() => {
         clearTimeout(timeout);
-        if (!cancelled) setLoading(false);
       });
 
     return () => {
@@ -110,7 +123,7 @@ export function ProductsClient() {
       clearTimeout(timeout);
       controller.abort();
     };
-  }, [buildUrl, retryKey]);
+  }, [buildUrl, requestKey]);
 
   const loadMore = async () => {
     if (loadingMore) return;
@@ -131,15 +144,17 @@ export function ProductsClient() {
       setProducts((prev) => [...prev, ...data.products]);
       setSkip((prev) => prev + data.products.length);
     } catch (caught) {
+      let msg = "Gagal memuat produk tambahan.";
       if (!navigator.onLine) {
-        setError("Kamu sedang offline. Periksa koneksi internet lalu coba lagi.");
+        msg = "Kamu sedang offline. Periksa koneksi internet lalu coba lagi.";
       } else if (caught instanceof DOMException && caught.name === "AbortError") {
-        setError("Permintaan produk tambahan terlalu lama. Silakan coba lagi.");
+        msg = "Permintaan produk tambahan terlalu lama. Silakan coba lagi.";
       } else if (caught instanceof SyntaxError) {
-        setError("Respons server tidak dapat dibaca.");
-      } else {
-        setError(caught instanceof Error ? caught.message : "Gagal memuat produk tambahan.");
+        msg = "Respons server tidak dapat dibaca.";
+      } else if (caught instanceof Error) {
+        msg = caught.message;
       }
+      setFailure({ key: requestKey, message: msg });
     } finally {
       clearTimeout(timeout);
       setLoadingMore(false);

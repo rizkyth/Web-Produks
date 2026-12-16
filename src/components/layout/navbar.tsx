@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Moon, Sun, ShoppingCart, Search, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -22,10 +22,12 @@ export function Navbar() {
     { href: "/contact", label: "Contact" },
   ];
 
+  const router = useRouter();
+
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (searchQuery.trim()) {
-      window.location.href = `/products?q=${encodeURIComponent(searchQuery.trim())}`;
+      router.push(`/products?q=${encodeURIComponent(searchQuery.trim())}`);
     }
   };
 
