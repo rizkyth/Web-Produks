@@ -9,7 +9,7 @@ export default function GlobalError({
   reset: () => void;
 }) {
   return (
-    <html lang="en">
+    <html lang="id">
       <body className="min-h-screen flex items-center justify-center p-6 text-center">
         <main className="max-w-xl space-y-5">
           <h1 className="text-3xl font-bold">Aplikasi mengalami gangguan</h1>

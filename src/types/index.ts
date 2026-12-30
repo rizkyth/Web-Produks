@@ -1,3 +1,4 @@
+/** Produk di daftar katalog. */
 export interface Product {
   id: number;
   title: string;
@@ -5,27 +6,24 @@ export interface Product {
   category: string;
   price: number;
   discountPercentage: number;
+  /** Harga setelah diskon. */
+  finalPrice: number;
   rating: number;
   stock: number;
   tags: string[];
-  brand: string;
+  brand?: string; // missing for many products (e.g. groceries)
   sku: string;
-  weight: number;
-  dimensions: { width: number; height: number; depth: number };
   warrantyInformation: string;
   shippingInformation: string;
   availabilityStatus: string;
-  reviews: Review[];
   returnPolicy: string;
   minimumOrderQuantity: number;
-  meta: {
-    createdAt: string;
-    updatedAt: string;
-    barcode: string;
-    qrCode: string;
-  };
-  images: string[];
   thumbnail: string;
+}
+
+export interface ProductDetail extends Product {
+  images: string[];
+  reviews: Review[];
 }
 
 export interface Review {
@@ -33,13 +31,11 @@ export interface Review {
   comment: string;
   date: string;
   reviewerName: string;
-  reviewerEmail: string;
 }
 
 export interface Category {
   slug: string;
   name: string;
-  url: string;
 }
 
 export interface ApiResponse {
@@ -49,5 +45,12 @@ export interface ApiResponse {
   limit: number;
 }
 
-// Note: dummyjson returns the Product object directly for single-item endpoints
-// (e.g. /products/1, /products/1/blah), NOT wrapped in { product }. Removing ApiProductResponse.
+export const ORDER_STATUSES = [
+  "pending",
+  "processing",
+  "shipped",
+  "completed",
+  "cancelled",
+] as const;
+
+export type OrderStatus = (typeof ORDER_STATUSES)[number];

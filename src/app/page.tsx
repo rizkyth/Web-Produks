@@ -6,10 +6,10 @@ import { Card } from "@/components/ui/card";
 import { ProductCard } from "@/components/products/product-card";
 import {
   ArrowRight,
-  ShieldCheck,
-  Truck,
-  Headphones,
-  RotateCcw,
+  Heart,
+  PackageCheck,
+  History,
+  Star,
 } from "lucide-react";
 import { MotionCard } from "@/components/ui/motion-card";
 import {
@@ -17,86 +17,93 @@ import {
   MotionIcon,
   MotionNumber,
 } from "@/components/ui/animations";
-import { fetchProducts } from "@/lib/api";
+import { getStoreStats, listProducts } from "@/lib/server/products";
 import type { Product } from "@/types";
 
 export const metadata = {
-  title: "ShopHub — Discover Products You'll Love",
+  title: "ShopHub — Temukan Produk yang Anda Suka",
   description:
-    "Shop over 190+ quality products across 25 categories. Beauty, fragrances, furniture, groceries and more.",
+    "Belanja lebih dari 190 produk dalam 24 kategori: kecantikan, parfum, furnitur, bahan makanan, dan lainnya.",
 };
+
+// Produk dibaca dari database pada setiap kunjungan, bukan saat build.
+export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   let featuredProducts: Product[] = [];
+  let stats: { value: string; label: string }[] = [];
   try {
-    const data = await fetchProducts({ limit: 8, skip: 0 });
+    const [data, store] = await Promise.all([
+      listProducts({ q: "", category: "", limit: 8, skip: 0 }),
+      getStoreStats(),
+    ]);
     featuredProducts = data.products;
-  } catch {
-    featuredProducts = [];
+    stats = [
+      { value: String(store.products), label: "Produk" },
+      { value: String(store.categories), label: "Kategori" },
+      { value: String(store.reviews), label: "Ulasan" },
+      { value: `${store.rating.toFixed(1)}★`, label: "Rating Rata-rata" },
+    ];
+  } catch (error) {
+    // Tanpa database, beranda tetap tampil tanpa produk dan angka toko.
+    console.error(error);
   }
 
   const categories = [
     {
       slug: "beauty",
-      name: "Beauty",
+      name: "Kecantikan",
       icon: "💄",
-      description: "Skincare & Cosmetics",
+      description: "Kosmetik & riasan",
       image:
         "https://cdn.dummyjson.com/product-images/beauty/essence-mascara-lash-princess/1.webp",
     },
     {
       slug: "fragrances",
-      name: "Fragrances",
+      name: "Parfum",
       icon: "🌸",
-      description: "Perfumes & Body Spray",
+      description: "Wewangian pilihan",
       image:
         "https://cdn.dummyjson.com/product-images/fragrances/calvin-klein-ck-one/1.webp",
     },
     {
       slug: "furniture",
-      name: "Furniture",
+      name: "Furnitur",
       icon: "🪑",
-      description: "Home & Office",
+      description: "Rumah & kantor",
       image:
         "https://cdn.dummyjson.com/product-images/furniture/knoll-saarinen-executive-conference-chair/1.webp",
     },
     {
       slug: "groceries",
-      name: "Groceries",
+      name: "Bahan Makanan",
       icon: "🛒",
-      description: "Fresh & Everyday",
+      description: "Segar setiap hari",
       image: "https://cdn.dummyjson.com/product-images/groceries/apple/1.webp",
     },
     {
       slug: "smartphones",
-      name: "Smartphones",
+      name: "Ponsel",
       icon: "📱",
-      description: "Latest Devices",
+      description: "Perangkat terbaru",
       image:
         "https://cdn.dummyjson.com/product-images/smartphones/iphone-x/thumbnail.webp",
     },
     {
       slug: "womens-dresses",
-      name: "Womens Dresses",
+      name: "Gaun Wanita",
       icon: "👗",
-      description: "Trending Styles",
+      description: "Gaya terkini",
       image:
         "https://cdn.dummyjson.com/product-images/womens-dresses/black-women's-gown/1.webp",
     },
   ];
 
   const features = [
-    { icon: Truck, title: "Free Shipping", desc: "Orders above $50" },
-    { icon: ShieldCheck, title: "Secure Payment", desc: "100% protected" },
-    { icon: RotateCcw, title: "Easy Returns", desc: "30-day policy" },
-    { icon: Headphones, title: "24/7 Support", desc: "Always here for you" },
-  ];
-
-  const stats = [
-    { value: "190+", label: "Products" },
-    { value: "25+", label: "Categories" },
-    { value: "10k+", label: "Happy Customers" },
-    { value: "4.8★", label: "Average Rating" },
+    { icon: PackageCheck, title: "Stok Diperiksa", desc: "Setiap kali checkout" },
+    { icon: History, title: "Riwayat Pesanan", desc: "Status bisa dipantau" },
+    { icon: Heart, title: "Wishlist", desc: "Simpan produk favorit" },
+    { icon: Star, title: "Ulasan Pelanggan", desc: "Rating 1 sampai 5" },
   ];
 
   return (
@@ -117,27 +124,27 @@ export default async function HomePage() {
                 variant="secondary"
                 className="mb-4 px-4 py-1.5 text-sm rounded-full border-0 bg-primary/10 text-primary"
               >
-                🎉 New Arrivals Every Week
+                🛍️ Belanja mudah di satu tempat
               </Badge>
             </MotionCard>
 
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold leading-tight">
               <MotionCard as="span" variant="fade-up" delay={0.2} className="inline-block">
-                Discover Products
+                Temukan Produk
               </MotionCard>
               <br />
               <span className="bg-gradient-to-r from-primary via-primary/80 to-primary/60 bg-clip-text text-transparent">
                 <MotionCard as="span" variant="fade-up" delay={0.3} className="inline-block">
-                  You&apos;ll Love
+                  yang Anda Suka
                 </MotionCard>
               </span>
             </h1>
 
             <MotionCard variant="fade-up" delay={0.4}>
               <p className="text-lg text-muted-foreground mb-10 leading-relaxed">
-                Shop over 190+ quality products across 25 categories. From beauty
-                and fragrances to furniture and groceries — everything you need in
-                one place.
+                Belanja lebih dari 190 produk dalam 24 kategori. Dari kecantikan dan
+                parfum hingga furnitur dan bahan makanan, semuanya ada di satu
+                tempat.
               </p>
             </MotionCard>
 
@@ -148,7 +155,7 @@ export default async function HomePage() {
                     size="lg"
                     className="rounded-full px-8 h-12 text-base font-semibold w-full sm:w-auto group"
                   >
-                    Browse All Products{" "}
+                    Lihat Semua Produk{" "}
                     <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
                   </Button>
                 </Link>
@@ -158,7 +165,7 @@ export default async function HomePage() {
                     variant="outline"
                     className="rounded-full px-8 h-12 text-base font-semibold w-full sm:w-auto"
                   >
-                    Explore Beauty
+                    Produk Kecantikan
                   </Button>
                 </Link>
               </div>
@@ -173,7 +180,7 @@ export default async function HomePage() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
             {features.map(({ icon: Icon, title, desc }, i) => (
               <MotionCard key={title} variant="fade-up" delay={i * 0.1}>
-                <div className="flex items-center gap-4 p-4 h-full">
+                <div className="flex items-center gap-3 sm:gap-4 sm:p-4 h-full">
                   <MotionIcon className="rounded-xl bg-primary/10 p-3 shrink-0">
                     <Icon className="h-6 w-6 text-primary" />
                   </MotionIcon>
@@ -194,11 +201,11 @@ export default async function HomePage() {
           <div className="flex items-end justify-between mb-10">
             <div>
               <MotionCard variant="fade-left" delay={0}>
-                <h2 className="text-2xl md:text-3xl font-bold mb-2">Shop by Category</h2>
+                <h2 className="text-2xl md:text-3xl font-bold mb-2">Belanja per Kategori</h2>
               </MotionCard>
               <MotionCard variant="fade-left" delay={0.1}>
                 <p className="text-muted-foreground">
-                  Browse our wide range of product categories
+                  Jelajahi beragam kategori produk kami
                 </p>
               </MotionCard>
             </div>
@@ -206,7 +213,7 @@ export default async function HomePage() {
               href="/products"
               className="hidden md:flex items-center gap-1 text-sm font-medium hover:text-primary transition-colors group"
             >
-              View All{" "}
+              Lihat Semua{" "}
               <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
             </Link>
           </div>
@@ -245,11 +252,11 @@ export default async function HomePage() {
           <div className="flex items-end justify-between mb-10">
             <div>
               <MotionCard variant="fade-left" delay={0}>
-                <h2 className="text-2xl md:text-3xl font-bold mb-2">Featured Products</h2>
+                <h2 className="text-2xl md:text-3xl font-bold mb-2">Produk Pilihan</h2>
               </MotionCard>
               <MotionCard variant="fade-left" delay={0.1}>
                 <p className="text-muted-foreground">
-                  Hand-picked best sellers just for you
+                  Sebagian produk dari katalog kami
                 </p>
               </MotionCard>
             </div>
@@ -257,7 +264,7 @@ export default async function HomePage() {
               href="/products"
               className="hidden md:flex items-center gap-1 text-sm font-medium hover:text-primary transition-colors group"
             >
-              View All{" "}
+              Lihat Semua{" "}
               <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
             </Link>
           </div>
@@ -284,7 +291,7 @@ export default async function HomePage() {
                   size="lg"
                   className="rounded-full px-8 h-12 text-base group"
                 >
-                  See All Products{" "}
+                  Lihat Semua Produk{" "}
                   <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
                 </Button>
               </Link>
@@ -301,14 +308,14 @@ export default async function HomePage() {
               <div className="absolute top-0 right-0 w-48 h-48 rounded-full bg-white/10 -mr-12 -mt-12 pointer-events-none" />
               <MotionCard variant="fade-right" delay={0}>
                 <h3 className="text-2xl md:text-3xl font-bold text-primary-foreground mb-3">
-                  Up to 30% Off
+                  Rawat Diri dengan
                   <br />
-                  Beauty Products
+                  Produk Kecantikan
                 </h3>
               </MotionCard>
               <MotionCard variant="fade-right" delay={0.1}>
                 <p className="text-primary-foreground/80 mb-6 max-w-sm">
-                  Refresh your beauty routine with our biggest sale of the season.
+                  Lihat maskara, lipstik, dan riasan lain di kategori Kecantikan.
                 </p>
               </MotionCard>
               <MotionCard variant="fade-right" delay={0.2}>
@@ -317,25 +324,25 @@ export default async function HomePage() {
                     className="bg-primary-foreground text-primary rounded-full px-6 h-10 font-semibold group"
                     size="lg"
                   >
-                    Shop Beauty{" "}
+                    Belanja Sekarang{" "}
                     <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
                   </Button>
                 </Link>
               </MotionCard>
             </div>
 
-            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-muted-foreground to-muted">
+            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-border to-muted">
               <div className="h-full p-8 md:p-12 flex flex-col justify-center">
                 <MotionCard variant="fade-left" delay={0}>
                   <h3 className="text-2xl md:text-3xl font-bold mb-3">
-                    New Arrivals
+                    Semua Kategori
                     <br />
-                    Every Week
+                    dalam Satu Katalog
                   </h3>
                 </MotionCard>
                 <MotionCard variant="fade-left" delay={0.1}>
                   <p className="text-muted-foreground mb-6 max-w-sm">
-                    Stay ahead of the trend with our weekly curated drops.
+                    Cari berdasarkan nama, lalu saring menurut kategori.
                   </p>
                 </MotionCard>
                 <MotionCard variant="fade-left" delay={0.2}>
@@ -345,7 +352,7 @@ export default async function HomePage() {
                       className="rounded-full px-6 h-10 font-semibold bg-background group"
                       size="lg"
                     >
-                      Explore New{" "}
+                      Buka Katalog{" "}
                       <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
                     </Button>
                   </Link>
@@ -357,25 +364,27 @@ export default async function HomePage() {
       </section>
 
       {/* Stats */}
-      <section className="border-y bg-primary/5 py-16 md:py-20">
-        <div className="container mx-auto px-4 md:px-6">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
-            {stats.map((stat, i) => (
-              <div key={stat.label}>
-                <MotionNumber
-                  delay={i * 0.1}
-                  className="text-3xl md:text-4xl font-bold text-primary"
-                >
-                  {stat.value}
-                </MotionNumber>
-                <MotionCard variant="fade-up" delay={0.15 + i * 0.1}>
-                  <p className="text-muted-foreground text-sm mt-1">{stat.label}</p>
-                </MotionCard>
-              </div>
-            ))}
+      {stats.length > 0 && (
+        <section className="border-y bg-primary/5 py-16 md:py-20">
+          <div className="container mx-auto px-4 md:px-6">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
+              {stats.map((stat, i) => (
+                <div key={stat.label}>
+                  <MotionNumber
+                    delay={i * 0.1}
+                    className="text-3xl md:text-4xl font-bold text-primary"
+                  >
+                    {stat.value}
+                  </MotionNumber>
+                  <MotionCard variant="fade-up" delay={0.15 + i * 0.1}>
+                    <p className="text-muted-foreground text-sm mt-1">{stat.label}</p>
+                  </MotionCard>
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
     </div>
   );
 }

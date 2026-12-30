@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Search, Loader2, SlidersHorizontal, X, ChevronDown } from "lucide-react";
@@ -9,159 +9,132 @@ import { Input } from "@/components/ui/input";
 import { ProductCard } from "@/components/products/product-card";
 import { CategoryFilter } from "@/components/products/category-filter";
 import { MotionCard } from "@/components/ui/motion-card";
-import type { Product } from "@/types";
+import { fetchJson } from "@/lib/api";
+import { categoryLabel } from "@/lib/labels";
+import type { ApiResponse, Product } from "@/types";
 
 const PAGE_SIZE = 12;
 
+interface ProductsResult {
+  key: string;
+  products: Product[];
+  total: number;
+  error: string | null;
+}
+
+async function fetchPage(
+  query: string,
+  category: string,
+  skip: number
+): Promise<{ products: Product[]; total: number }> {
+  const params = new URLSearchParams({
+    limit: String(PAGE_SIZE),
+    skip: String(skip),
+  });
+  if (query) params.set("q", query);
+  if (category !== "all") params.set("category", category);
+
+  const data = await fetchJson<ApiResponse>(`/api/products?${params.toString()}`);
+  if (!Array.isArray(data?.products) || typeof data?.total !== "number") {
+    throw new Error("Format respons produk tidak valid.");
+  }
+
+  return { products: data.products, total: data.total };
+}
+
+function errorMessage(caught: unknown, fallback: string): string {
+  // fetch() reports network failures as a TypeError with a browser-specific message.
+  if (caught instanceof TypeError || !(caught instanceof Error)) return fallback;
+  return caught.message;
+}
+
 export function ProductsClient() {
   const searchParams = useSearchParams();
-  const initialQuery = searchParams.get("q") ?? "";
-  const initialCategory = searchParams.get("category") ?? "all";
+  // Remount when the URL changes so the search and category always match it.
+  return (
+    <ProductsCatalog
+      key={searchParams.toString()}
+      initialQuery={searchParams.get("q") ?? ""}
+      initialCategory={searchParams.get("category") ?? "all"}
+    />
+  );
+}
 
-  const [products, setProducts] = useState<Product[]>([]);
-  const [total, setTotal] = useState(0);
-  const [skip, setSkip] = useState(0);
+function ProductsCatalog({
+  initialQuery,
+  initialCategory,
+}: {
+  initialQuery: string;
+  initialCategory: string;
+}) {
+  const [result, setResult] = useState<ProductsResult | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [loadedKey, setLoadedKey] = useState<string | null>(null);
-  const [failure, setFailure] = useState<{ key: string; message: string } | null>(null);
   const [query, setQuery] = useState(initialQuery);
-  const [debouncedQuery, setDebouncedQuery] = useState(initialQuery);
+  const [debouncedQuery, setDebouncedQuery] = useState(initialQuery.trim());
   const [category, setCategory] = useState(initialCategory);
   const [showFilters, setShowFilters] = useState(false);
   const [retryKey, setRetryKey] = useState(0);
 
-  // Identifies the active filter combination. `loading` and `error` are derived
-  // from it instead of being reset synchronously inside the fetch effect.
-  const requestKey = useMemo(
-    () => `${debouncedQuery}|${category}|${retryKey}`,
-    [debouncedQuery, category, retryKey]
-  );
-  const loading = loadedKey !== requestKey && failure?.key !== requestKey;
-  const error = failure?.key === requestKey ? failure.message : null;
-
   // Debounce search
   useEffect(() => {
-    const t = setTimeout(() => setDebouncedQuery(query), 400);
+    const t = setTimeout(() => setDebouncedQuery(query.trim()), 400);
     return () => clearTimeout(t);
   }, [query]);
 
-  const buildUrl = useCallback(
-    (currentSkip: number) => {
-      const params = new URLSearchParams();
-      params.set("limit", String(PAGE_SIZE));
-      params.set("skip", String(currentSkip));
-      if (debouncedQuery) params.set("q", debouncedQuery);
+  // A result only counts if it belongs to the current filters; otherwise we are loading.
+  const requestKey = JSON.stringify([debouncedQuery, category, retryKey]);
+  const current = result?.key === requestKey ? result : null;
+  const loading = current === null;
+  const products = current?.products ?? [];
+  const total = current?.total ?? 0;
+  const error = current?.error ?? null;
 
-      let base = debouncedQuery
-        ? "https://dummyjson.com/products/search"
-        : "https://dummyjson.com/products";
-      if (category !== "all" && !debouncedQuery) {
-        base = `https://dummyjson.com/products/category/${category}`;
-      }
-      return `${base}?${params.toString()}`;
-    },
-    [debouncedQuery, category]
-  );
-
-  // Fetch when filters change; all state updates happen asynchronously in the
-  // promise callbacks so the effect body never calls setState synchronously.
   useEffect(() => {
     let cancelled = false;
 
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 10_000);
-
-    fetch(buildUrl(0), { signal: controller.signal })
-      .then((res) => {
-        if (!res.ok) {
-          throw new Error(
-            res.status === 404
-              ? "Produk tidak ditemukan."
-              : "Layanan sedang bermasalah. Silakan coba lagi."
-          );
-        }
-        const contentType = res.headers.get("content-type") ?? "";
-        if (!contentType.includes("application/json")) {
-          throw new SyntaxError("Respons server tidak valid.");
-        }
-        return res.json();
-      })
+    fetchPage(debouncedQuery, category, 0)
       .then((data) => {
-        if (cancelled) return;
-        if (!Array.isArray(data?.products) || typeof data?.total !== "number") {
-          throw new SyntaxError("Format respons produk tidak valid.");
-        }
-        setLoadedKey(requestKey);
-        setFailure(null);
-        setProducts(data.products);
-        setTotal(data.total);
-        setSkip(data.products.length);
+        if (!cancelled) setResult({ key: requestKey, ...data, error: null });
       })
       .catch((caught) => {
         if (cancelled) return;
-        let msg = "Gagal memuat produk.";
-        if (!navigator.onLine) {
-          msg = "Kamu sedang offline. Periksa koneksi internet lalu coba lagi.";
-        } else if (caught instanceof DOMException && caught.name === "AbortError") {
-          msg = "Permintaan terlalu lama. Silakan coba lagi.";
-        } else if (caught instanceof SyntaxError) {
-          msg = "Respons server tidak dapat dibaca.";
-        } else if (caught instanceof Error) {
-          msg = caught.message;
-        }
-        setFailure({
+        setResult({
           key: requestKey,
-          message: msg,
+          products: [],
+          total: 0,
+          error: errorMessage(caught, "Gagal memuat produk. Periksa koneksi internet."),
         });
-      })
-      .finally(() => {
-        clearTimeout(timeout);
       });
 
     return () => {
       cancelled = true;
-      clearTimeout(timeout);
-      controller.abort();
     };
-  }, [buildUrl, requestKey]);
+  }, [debouncedQuery, category, requestKey]);
 
   const loadMore = async () => {
     if (loadingMore) return;
     setLoadingMore(true);
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 10_000);
+    // Ignore the response if the filters changed while it was loading.
+    const update = (change: (prev: ProductsResult) => ProductsResult) =>
+      setResult((prev) => (prev?.key === requestKey ? change(prev) : prev));
     try {
-      const res = await fetch(buildUrl(skip), { signal: controller.signal });
-      if (!res.ok) throw new Error("Gagal memuat produk tambahan.");
-      const contentType = res.headers.get("content-type") ?? "";
-      if (!contentType.includes("application/json")) {
-        throw new SyntaxError("Format respons produk tidak valid.");
-      }
-      const data = await res.json();
-      if (!Array.isArray(data?.products) || typeof data?.total !== "number") {
-        throw new SyntaxError("Format respons produk tidak valid.");
-      }
-      setProducts((prev) => [...prev, ...data.products]);
-      setSkip((prev) => prev + data.products.length);
+      const data = await fetchPage(debouncedQuery, category, products.length);
+      update((prev) => ({
+        ...prev,
+        products: [...prev.products, ...data.products],
+        error: null,
+      }));
     } catch (caught) {
-      let msg = "Gagal memuat produk tambahan.";
-      if (!navigator.onLine) {
-        msg = "Kamu sedang offline. Periksa koneksi internet lalu coba lagi.";
-      } else if (caught instanceof DOMException && caught.name === "AbortError") {
-        msg = "Permintaan produk tambahan terlalu lama. Silakan coba lagi.";
-      } else if (caught instanceof SyntaxError) {
-        msg = "Respons server tidak dapat dibaca.";
-      } else if (caught instanceof Error) {
-        msg = caught.message;
-      }
-      setFailure({ key: requestKey, message: msg });
+      update((prev) => ({
+        ...prev,
+        error: errorMessage(caught, "Gagal memuat produk tambahan."),
+      }));
     } finally {
-      clearTimeout(timeout);
       setLoadingMore(false);
     }
   };
 
-  const hasMore = skip < total && products.length > 0;
+  const hasMore = products.length > 0 && products.length < total;
 
   const handleCategory = (cat: string) => {
     setCategory(cat);
@@ -185,11 +158,11 @@ export function ProductsClient() {
       {/* Header */}
       <MotionCard variant="fade-down" delay={0}>
         <div className="mb-8">
-          <h1 className="text-3xl md:text-4xl font-bold mb-2">All Products</h1>
+          <h1 className="text-3xl md:text-4xl font-bold mb-2">Semua Produk</h1>
           <p className="text-muted-foreground">
-            {loading ? "Loading products…" : `${total} products found`}
-            {category !== "all" && ` in "${category.replace("-", " ")}"`}
-            {debouncedQuery && ` for "${debouncedQuery}"`}
+            {loading ? "Memuat produk…" : `${total} produk ditemukan`}
+            {category !== "all" && ` di ${categoryLabel(category)}`}
+            {debouncedQuery && ` untuk "${debouncedQuery}"`}
           </p>
         </div>
       </MotionCard>
@@ -201,7 +174,7 @@ export function ProductsClient() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               type="search"
-              placeholder="Search products by name…"
+              placeholder="Cari produk…"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               className="pl-9 h-11 rounded-lg"
@@ -213,7 +186,7 @@ export function ProductsClient() {
             onClick={() => setShowFilters((v) => !v)}
           >
             <SlidersHorizontal className="h-4 w-4" />
-            Filters
+             Filter
             {activeFilters > 0 && (
               <span className="ml-1 rounded-full bg-primary text-primary-foreground text-xs px-2 py-0.5">
                 {activeFilters}
@@ -250,12 +223,13 @@ export function ProductsClient() {
       {/* States */}
       {error && (
         <div className="rounded-xl border border-destructive/40 bg-destructive/5 p-6 text-center mb-8 space-y-4">
-          <p className="text-destructive">{error}</p>
+          <p className="text-[#b91c1c] dark:text-destructive">{error}</p>
           <Button
             type="button"
             variant="outline"
             className="rounded-full"
-            onClick={() => setRetryKey((value) => value + 1)}
+            disabled={loadingMore}
+            onClick={products.length > 0 ? loadMore : () => setRetryKey((k) => k + 1)}
           >
             Coba Lagi
           </Button>
@@ -273,16 +247,18 @@ export function ProductsClient() {
           ))}
         </div>
       ) : products.length === 0 ? (
+        !error && (
         <div className="text-center py-20">
           <p className="text-5xl mb-4">🔍</p>
-          <h3 className="text-xl font-semibold mb-2">No products found</h3>
+          <h3 className="text-xl font-semibold mb-2">Produk tidak ditemukan</h3>
           <p className="text-muted-foreground mb-6">
             Coba kata kunci lain atau reset filter.
           </p>
           <Button onClick={resetAll} className="rounded-full">
-            Reset Filters
+            Reset Filter
           </Button>
         </div>
+        )
       ) : (
         <>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
@@ -308,11 +284,11 @@ export function ProductsClient() {
               >
                 {loadingMore ? (
                   <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Loading…
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Memuat…
                   </>
                 ) : (
                   <>
-                    Load More ({products.length}/{total}){" "}
+                    Muat Lebih Banyak ({products.length}/{total}){" "}
                     <ChevronDown className="ml-2 h-4 w-4" />
                   </>
                 )}

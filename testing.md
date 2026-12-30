@@ -2,6 +2,8 @@
 
 ## Proyek: tugasweb (E-commerce Next.js dengan API dummyjson)
 
+> Bagian 1 sampai 9 adalah hasil pengujian versi katalog, 16 Desember 2026, saat data masih diambil dari DummyJSON. Versi sekarang memakai database sendiri, dan hasil ujinya ada di [bagian 10](#10-pengujian-versi-dengan-database-30-desember-2026).
+
 ---
 
 ## 1. Pengujian Lapisan API (`src/lib/api.ts`)
@@ -399,5 +401,99 @@ TC-E2E-11  PASS  /contact -> HTTP 200
 
 ---
 
-*Dibuat: 16 Desember 2026*
+## 10. Pengujian versi dengan database, 30 Desember 2026
+
+Semua pengujian dijalankan di database lokal. Situs online dan database Neon belum diuji.
+
+### 10.1 Uji otomatis: 138 dari 138 lolos
+
+Jalankan dengan `npm test`. Uji integrasi membuat PostgreSQL sementara di memori, jadi database yang dipakai aplikasi tidak tersentuh.
+
+| File | Jenis | Isi |
+|---|---|---|
+| `src/lib/utils.test.ts`, `api.test.ts`, `labels.test.ts` | Unit | Format harga, slug, diskon, pengambilan data, terjemahan kategori dan info produk |
+| `src/lib/server/validation.test.ts`, `shop-validation.test.ts` | Unit | Input API yang valid dan tidak valid |
+| `src/lib/server/auth.test.ts` | Unit | Hash password dan alamat tujuan setelah login |
+| `src/lib/server/shop.test.ts` | Integrasi | Keranjang, checkout, pesanan, wishlist, ulasan, dan admin dengan database |
+
+### 10.2 Uji integrasi dan fungsional
+
+| Kode | Kebutuhan | Yang diuji | Hasil |
+|---|---|---|---|
+| TC-INT-01 | KF-02 | Pencarian digabung dengan kategori | Lolos |
+| TC-INT-02 | KF-04, KF-15 | Pesan kontak tersimpan, dibaca admin, dan ditandai selesai | Lolos |
+| TC-INT-03 | KF-05, KF-06 | Daftar, masuk, keluar, serta batas 5 percobaan masuk | Lolos |
+| TC-INT-04 | KF-07 | Tambah, ubah jumlah, hapus; jumlah melebihi stok ditolak | Lolos |
+| TC-INT-05 | KF-08 | Simpan dan hapus produk di wishlist | Lolos |
+| TC-INT-06 | KF-09, KF-10 | Checkout mengurangi stok dan menghitung harga di server | Lolos |
+| TC-INT-07 | KF-10 | Dua pembeli berebut stok terakhir: hanya satu berhasil | Lolos |
+| TC-INT-08 | KF-09 | Klik ganda hanya membuat satu pesanan | Lolos |
+| TC-INT-09 | KF-11 | Riwayat tidak berubah saat harga produk diubah | Lolos |
+| TC-INT-10 | KF-12 | Satu ulasan per pengguna; rating produk ikut berubah | Lolos |
+| TC-INT-11 | KF-13 | Tambah produk dengan foto, ubah, nonaktifkan | Lolos |
+| TC-INT-12 | KF-14 | Ubah status; pembatalan mengembalikan stok satu kali | Lolos |
+| TC-INT-13 | KNF-02 | Database hanya berisi hash password | Lolos |
+| TC-INT-14 | KNF-03 | Pengunjung, pelanggan, dan admin ditolak di halaman dan API yang bukan haknya | Lolos |
+| TC-INT-15 | KNF-05 | Checkout gagal tidak menyisakan pesanan atau perubahan stok | Lolos |
+| TC-INT-16 | KNF-06 | Tidak ada halaman yang melebar keluar layar pada 375, 768, dan 1280 piksel | Lolos |
+| TC-INT-17 | KNF-09 | Lint, pemeriksaan tipe, dan build | Lolos |
+
+### 10.3 Cacat yang ditemukan dan diperbaiki
+
+| ID | Deskripsi | Status |
+|---|---|---|
+| BUG-008 | Semua halaman detail produk menampilkan 404 karena pemeriksaan offline juga berjalan di server | Ditutup |
+| BUG-009 | Bagian "Related Products" menampilkan foto lain dari produk yang sama, bukan produk sejenis | Ditutup |
+| BUG-010 | Tombol keranjang di kartu produk tidak berfungsi dan hanya terlihat saat kursor di atasnya | Ditutup |
+| BUG-011 | Produk dengan stok di bawah minimal pembelian tidak diberi keterangan | Ditutup |
+
+### 10.4 Kecepatan halaman (KNF-01)
+
+Diukur dengan Lighthouse 13.9.1 di Edge 159 pada build produksi dan database lokal. Setiap halaman diukur tiga kali; angka di tabel adalah nilai tengah. Mode HP menyimulasikan jaringan dan prosesor yang lambat. Target: konten utama (LCP) tampil dalam 3 detik.
+
+| Halaman | Mode | Skor | Konten pertama (FCP) | Konten utama (LCP) | Hasil |
+|---|---|---|---|---|---|
+| Beranda | HP | 88 | 0,9 detik | 3,8 detik | **Belum memenuhi** |
+| Katalog | HP | 98 | 0,9 detik | 2,3 detik | Lolos |
+| Detail produk | HP | 99 | 0,9 detik | 2,2 detik | Lolos |
+| Beranda | Laptop | 99 | 0,3 detik | 0,8 detik | Lolos |
+| Katalog | Laptop | 100 | 0,3 detik | 0,6 detik | Lolos |
+| Detail produk | Laptop | 100 | 0,3 detik | 0,5 detik | Lolos |
+
+Tata letak tidak bergeser saat dimuat (CLS 0) di semua halaman. Ukuran ini belum termasuk jarak ke server dan database online, jadi perlu diulang setelah situs online.
+
+### 10.5 Kompatibilitas browser (KNF-08)
+
+Alur berikut dijalankan otomatis di Edge 159 dan Firefox 162 pada build produksi. Semuanya lolos di kedua browser, tanpa error di konsol.
+
+| Kode | Alur | Edge | Firefox |
+|---|---|---|---|
+| TC-BRW-01 | Beranda menampilkan produk dan angka toko | Lolos | Lolos |
+| TC-BRW-02 | Pencarian dan filter kategori | Lolos | Lolos |
+| TC-BRW-03 | Daftar akun, masuk, dan keluar | Lolos | Lolos |
+| TC-BRW-04 | Simpan produk ke wishlist | Lolos | Lolos |
+| TC-BRW-05 | Keranjang, checkout, dan riwayat pesanan | Lolos | Lolos |
+| TC-BRW-06 | Ulasan produk tampil (mengirim ulasan tidak diuji) | Lolos | Lolos |
+| TC-BRW-07 | Kirim pesan kontak | Lolos | Lolos |
+| TC-BRW-08 | Ganti tema | Lolos | Lolos |
+| TC-BRW-09 | Admin melihat pesan, pesanan, dan produk (mengubah data tidak diuji) | Lolos | Lolos |
+| TC-BRW-10 | Tujuh halaman tidak melebar keluar layar pada 375, 768, dan 1280 piksel | Lolos | Lolos |
+
+Chrome tidak terpasang di laptop pengujian. Edge memakai mesin yang sama (Chromium), tetapi Chrome sendiri belum diuji.
+
+### 10.6 Cacat terbuka
+
+| ID | Deskripsi | Status |
+|---|---|---|
+| BUG-012 | KNF-01: konten utama beranda di mode HP tampil 3,8 detik karena teks pembuka baru terlihat setelah animasi JavaScript berjalan | Terbuka |
+
+### 10.7 Belum diuji
+
+- KNF-01 pada situs online, sesuai cara uji di dokumen kebutuhan.
+- KNF-08 di Chrome.
+- KNF-10, pencadangan dan pemulihan database.
+
+---
+
+*Dibuat: 16 Desember 2026, diperbarui 30 Desember 2026*
 *Pengujian oleh: Sesi Pengujian Blackbox*
