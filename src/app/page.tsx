@@ -17,7 +17,7 @@ import {
   MotionIcon,
   MotionNumber,
 } from "@/components/ui/animations";
-import { fetchProducts } from "@/lib/api";
+import { listProducts } from "@/lib/server/products";
 import type { Product } from "@/types";
 
 export const metadata = {
@@ -26,12 +26,16 @@ export const metadata = {
     "Shop over 190+ quality products across 25 categories. Beauty, fragrances, furniture, groceries and more.",
 };
 
+// Produk dibaca dari database pada setiap kunjungan, bukan saat build.
+export const dynamic = "force-dynamic";
+
 export default async function HomePage() {
   let featuredProducts: Product[] = [];
   try {
-    const data = await fetchProducts({ limit: 8, skip: 0 });
+    const data = await listProducts({ q: "", category: "", limit: 8, skip: 0 });
     featuredProducts = data.products;
-  } catch {
+  } catch (error) {
+    console.error(error);
     featuredProducts = [];
   }
 

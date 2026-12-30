@@ -34,3 +34,20 @@ export function getDiscountedPrice(price: number, discountPercentage: number): n
 export function safeNextPath(next: string | null | undefined): string {
   return next && /^\/(?![/\\])[^\s\\]*$/.test(next) ? next : "/";
 }
+
+export function productPath(product: { id: number; title: string }): string {
+  return `/products/${product.id}-${slugify(product.title)}`;
+}
+
+export function orderNumber(id: string): string {
+  return `#${id.slice(0, 6).toUpperCase()}`;
+}
+
+export function formatDate(iso: string): string {
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "Asia/Jakarta",
+  }).format(new Date(iso));
+}

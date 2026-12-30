@@ -46,7 +46,8 @@ export function AuthForm({ mode, next }: { mode: "login" | "register"; next: str
       });
       if (res.ok) {
         // Muat ulang penuh agar seluruh halaman memakai sesi yang baru.
-        window.location.assign(next);
+        const { user } = await res.json();
+        window.location.assign(next === "/" && user.role === "admin" ? "/admin/products" : next);
         return;
       }
       const data = await res.json().catch(() => null);

@@ -2,24 +2,24 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { Star, ShoppingCart } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Star } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import type { Product } from "@/types";
-import { cn, getDiscountedPrice } from "@/lib/utils";
+import { AddToCartButton } from "@/components/shop/add-to-cart-button";
+import { cn, formatPrice, productPath } from "@/lib/utils";
 import { motion } from "framer-motion";
 
 export function ProductCard({ product }: { product: Product }) {
-  const discountedPrice = getDiscountedPrice(product.price, product.discountPercentage);
-  const slug = `${product.id}-${product.title.toLowerCase().replace(/\s+/g, "-")}`;
+  const soldOut = product.stock < product.minimumOrderQuantity;
 
   return (
-    <Link href={`/products/${slug}`}>
-      <motion.div
-        whileHover={{ y: -6 }}
-        transition={{ type: "spring", stiffness: 300, damping: 15 }}
-      >
+    <motion.div
+      className="relative h-full"
+      whileHover={{ y: -6 }}
+      transition={{ type: "spring", stiffness: 300, damping: 15 }}
+    >
+      <Link href={productPath(product)} className="block h-full rounded-xl">
         <Card className="group overflow-hidden border border-border/50 transition-all hover:border-primary/40 hover:shadow-xl cursor-pointer h-full">
           <div className="relative aspect-square overflow-hidden bg-muted">
             <Image
@@ -30,24 +30,6 @@ export function ProductCard({ product }: { product: Product }) {
               sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
             />
 
-            {/* Overlay on hover */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              whileHover={{ opacity: 1 }}
-              transition={{ duration: 0.2 }}
-              className="absolute inset-0 bg-black/20 flex items-center justify-center gap-2"
-            >
-              <Button
-                size="icon"
-                variant="secondary"
-                className="rounded-full h-10 w-10 shadow-lg"
-                onClick={(e) => e.preventDefault()}
-                aria-label="Add to cart"
-              >
-                <ShoppingCart className="h-4 w-4" />
-              </Button>
-            </motion.div>
-
             {product.discountPercentage > 0 && (
               <Badge
                 variant="destructive"
@@ -56,12 +38,12 @@ export function ProductCard({ product }: { product: Product }) {
                 -{Math.round(product.discountPercentage)}%
               </Badge>
             )}
-            {product.stock < 10 && (
+            {(soldOut || product.stock < 10) && (
               <Badge
                 variant="outline"
                 className="absolute top-3 left-3 text-xs shadow-sm"
               >
-                Only {product.stock} left
+                {soldOut ? "Stok habis" : `Only ${product.stock} left`}
               </Badge>
             )}
           </div>
@@ -88,39 +70,31 @@ export function ProductCard({ product }: { product: Product }) {
                 {product.rating.toFixed(1)}
               </span>
             </div>
-            <div className="flex items-center justify-between">
-              <div className="flex flex-wrap items-center gap-2">
+            <div className="flex min-h-10 items-center pr-12">
+              <div className="flex flex-wrap items-center gap-x-2">
                 {product.discountPercentage > 0 ? (
                   <>
                     <span className="text-lg font-bold text-primary">
-                      ${discountedPrice.toFixed(2)}
+                      {formatPrice(product.finalPrice)}
                     </span>
                     <span className="text-sm text-muted-foreground line-through">
-                      ${product.price.toFixed(2)}
+                      {formatPrice(product.price)}
                     </span>
                   </>
                 ) : (
                   <span className="text-lg font-bold text-primary">
-                    ${product.price.toFixed(2)}
+                    {formatPrice(product.price)}
                   </span>
                 )}
               </div>
-              <motion.div
-                whileHover={{ scale: 1.15 }}
-                whileTap={{ scale: 0.9 }}
-              >
-                <Button
-                  size="icon"
-                  className="rounded-full shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
-                  aria-label="Add to cart"
-                >
-                  <ShoppingCart className="h-4 w-4" />
-                </Button>
-              </motion.div>
             </div>
           </CardContent>
         </Card>
-      </motion.div>
-    </Link>
+      </Link>
+      {/* Di luar tautan, karena tombol tidak boleh berada di dalam tautan. */}
+      <div className="absolute bottom-4 right-4">
+        <AddToCartButton product={product} />
+      </div>
+    </motion.div>
   );
 }

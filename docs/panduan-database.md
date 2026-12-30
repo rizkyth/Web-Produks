@@ -7,6 +7,24 @@
 
 Database memakai PostgreSQL di Neon, dibuat lewat Vercel, dan diakses dengan Prisma 7.
 
+## Menjalankan di laptop tanpa akun online
+
+```powershell
+npm install
+```
+
+```powershell
+npm run lokal
+```
+
+Perintah kedua menyiapkan database, mengimpor produk, membuat akun contoh, lalu membuka aplikasi di <http://localhost:3000>. Email dan password akun contoh ditampilkan di terminal. Tekan Ctrl+C untuk berhenti.
+
+- Internet diperlukan saat pertama kali, untuk mengimpor produk. Foto produk juga dimuat dari internet.
+- Data disimpan di folder `.shophub\database` di folder pengguna Windows, di luar OneDrive. Untuk mulai dari awal, hentikan aplikasi lalu hapus folder itu.
+- Perintah ini tidak pernah memakai database online, walaupun `.env.local` sudah diisi.
+
+Langkah 1 sampai 3 di bawah hanya untuk memasang situs secara online.
+
 ## 1. Buat database di Vercel
 
 1. Buka proyek ShopHub di <https://vercel.com>, lalu pilih tab **Storage**.
@@ -43,7 +61,15 @@ Perintah terakhir seharusnya menampilkan: `Selesai: 24 kategori, 194 produk, 474
 
 Impor hanya berjalan jika database masih kosong. Jika dijalankan lagi, tidak ada data yang diubah.
 
-## 4. Jika skema diubah
+## 4. Jadikan akun sebagai admin
+
+Daftar lebih dulu lewat situs, lalu jalankan dengan email akun itu:
+
+```powershell
+npm run db:admin -- email@contoh.com
+```
+
+## 5. Jika skema diubah
 
 1. Ubah `prisma/schema.prisma`.
 2. Buat migrasi baru di folder `prisma/migrations`. Jangan mengubah migrasi yang sudah dijalankan.

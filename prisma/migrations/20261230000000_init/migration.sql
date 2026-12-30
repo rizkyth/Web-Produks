@@ -164,7 +164,7 @@ CREATE INDEX "products_category_id_idx" ON "products"("category_id");
 CREATE INDEX "product_images_product_id_sort_order_idx" ON "product_images"("product_id", "sort_order");
 
 -- CreateIndex
-CREATE INDEX "reviews_product_id_idx" ON "reviews"("product_id");
+CREATE UNIQUE INDEX "reviews_product_id_user_id_key" ON "reviews"("product_id", "user_id");
 
 -- CreateIndex
 CREATE INDEX "reviews_user_id_idx" ON "reviews"("user_id");

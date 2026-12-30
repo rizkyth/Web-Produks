@@ -1,6 +1,6 @@
 # ShopHub — Product Catalog Website
 
-Modern e-commerce product catalog built with **Next.js 15 + Tailwind CSS v4 + shadcn/ui**, fetching real-time data from [DummyJSON](https://dummyjson.com/products) public API.
+Modern e-commerce website built with **Next.js 16 + Tailwind CSS v4 + shadcn/ui**, with its own backend and PostgreSQL database. The initial product data is imported once from [DummyJSON](https://dummyjson.com/products).
 
 📦 Demo: https://web-produks.vercel.app  
 🐙 Repo: https://github.com/rizkyth/Web-Produks
@@ -13,6 +13,9 @@ Modern e-commerce product catalog built with **Next.js 15 + Tailwind CSS v4 + sh
 - **Real-time Search** — Search by product name (debounced client-side)
 - **Category Filter** — Filter by Beauty, Furniture, Groceries, Smartphones, etc.
 - **Product Detail** — Full page with image gallery, rating stars, reviews, price breakdown, warranty & shipping info
+- **Accounts** — Register, log in, and log out
+- **Shopping** — Cart, wishlist, checkout with stock checks, order history, and product reviews
+- **Admin** — Manage products, orders, and contact messages
 - **Dark / Light Mode** — Toggle with `next-themes`, persists via system preference
 - **Responsive Design** — Optimized for mobile, tablet, and desktop
 - **Server-Side Rendering** — Home & about pages use Next.js Server Components
@@ -25,13 +28,14 @@ Modern e-commerce product catalog built with **Next.js 15 + Tailwind CSS v4 + sh
 
 | Layer | Technology |
 |---|---|
-| Framework | [Next.js 15](https://nextjs.org) (App Router) |
+| Framework | [Next.js 16](https://nextjs.org) (App Router) |
 | Language | [TypeScript](https://www.typescriptlang.org) (strict mode) |
 | Styling | [Tailwind CSS v4](https://tailwindcss.com) |
 | UI Library | [shadcn/ui](https://ui.shadcn.com) — Button, Card, Badge, Input, Avatar, Separator, Dialog, Sheet, Tabs, Textarea |
 | Theme | [next-themes](https://github.com/pacocoursey/next-themes) |
 | Icons | [Lucide React](https://lucide.dev) |
-| Data Source | [DummyJSON Products API](https://dummyjson.com/products) |
+| Database | PostgreSQL with [Prisma](https://www.prisma.io); [PGlite](https://pglite.dev) for local use |
+| Testing | [Vitest](https://vitest.dev) |
 
 ---
 
@@ -61,7 +65,8 @@ tugasweb/
 │   │   ├── theme-provider.tsx  # next-themes wrapper
 │   │   └── ui/                 # shadcn/ui generated components
 │   ├── lib/
-│   │   ├── api.ts              # API fetch wrappers for dummyjson.com
+│   │   ├── api.ts              # fetch helper with timeout and error messages
+│   │   ├── server/             # Server logic: auth, products, cart, orders, admin
 │   │   └── utils.ts            # cn(), formatPrice(), slugify(), capitalize()
 │   └── types/
 │       └── index.ts            # TypeScript interfaces (Product, ApiResponse, Review…)
@@ -73,10 +78,11 @@ tugasweb/
 
 ---
 
-## 📡 API Endpoints Used
+## 📡 API
 
-| Endpoint | Purpose | Cache Strategy |
-|---|---|---|
+The full endpoint list is in [docs/perancangan-database-dan-backend.md](docs/perancangan-database-dan-backend.md). Imported product images are still hosted at `cdn.dummyjson.com`.
+
+---|---|---|
 | `GET /products?limit=&skip=&q=` | List / search products | `revalidate: 3600` |
 | `GET /products/category/:slug?limit=&skip=` | Filter by category | `revalidate: 3600` |
 | `GET /products/categories` | Fetch all category slugs | `revalidate: 86400` |
@@ -89,7 +95,7 @@ Image URLs are hosted at `cdn.dummyjson.com` — configured in `next.config.ts` 
 ## ⚙️ Getting Started
 
 ### Prerequisites
-- Node.js ≥ 18
+- Node.js ≥ 22
 - npm (or pnpm / bun)
 
 ### Installation
@@ -101,8 +107,11 @@ cd Web-Produks
 # Install dependencies
 npm install
 
-# Run development server
-npm run dev
+# Run the app with a local database
+npm run lokal
+
+# Run the tests
+npm test
 ```
 
 Open http://localhost:3000 in your browser.
@@ -115,19 +124,6 @@ npm start
 
 ---
 
-## 🔑 Key Implementation Notes
-
-1. **API Response Shape Fix**  
-   DummyJSON returns `{ products }` for listing endpoints but returns the `Product` object directly for `/products/:id`. The type definitions and fetch functions were adjusted accordingly.
-
-2. **Static Site Generation Limitation**  
-   Product detail routes (`/[slug]`) are set to `force-dynamic` because URLs are driven by an external API, not known at build time.
-
-3. **Client-Side Pagination**  
-   The product catalog loads 12 items per page and progressively loads more via a "Load More" button rather than infinite scroll, keeping the code simple for students.
-
----
-
 ## 📋 Task Requirements Checklist
 
 | Requirement | Status |
@@ -135,7 +131,7 @@ npm start
 | Next.js App Router | ✅ |
 | TypeScript strict | ✅ |
 | Tailwind CSS v4 + shadcn/ui | ✅ |
-| External API integration | ✅ (DummyJSON) |
+| Own backend and database | ✅ |
 | Responsive design | ✅ |
 | Dark/light mode | ✅ |
 | Navigation between pages | ✅ |

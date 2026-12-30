@@ -6,7 +6,7 @@
 | **Tahap** | Tahap 2, Perancangan Sistem |
 | **Tanggal** | 30 Desember 2026 |
 | **Dokumen terkait** | [Dokumen kebutuhan sistem](dokumen-kebutuhan-sistem.md), [Panduan database](panduan-database.md) |
-| **Status** | Skema database, impor data, dan API untuk login, produk, kategori, baca ulasan, serta kontak sudah dibuat. API lainnya belum. |
+| **Status** | Database, seluruh API, dan halamannya sudah dibuat dan diuji di database lokal. Database Neon belum dibuat. |
 
 ## 1. Tujuan
 
@@ -159,7 +159,9 @@ Versi yang bisa diedit di draw.io: [erd-shophub.drawio](erd-shophub.drawio)
 4. **Keranjang disimpan per pengguna di database.** Pengunjung harus login sebelum mengisi keranjang.
 5. **Uang memakai tipe `decimal`** untuk menghindari kesalahan pembulatan.
 6. **`role` dan `status` memakai tipe enum PostgreSQL**, sehingga nilai di luar daftar ditolak database.
-7. **Row Level Security aktif di semua tabel tanpa policy.** Peran database selain pemilik tabel tidak dapat membaca data.
+7. **Satu pengguna hanya dapat menulis satu ulasan untuk tiap produk**, dijaga oleh indeks unik.
+8. **Foto produk dari admin dikecilkan di browser dan disimpan di database**, sehingga tidak perlu layanan penyimpanan file. Jika fotonya banyak, pindahkan ke penyimpanan file.
+9. **Row Level Security aktif di semua tabel tanpa policy.** Peran database selain pemilik tabel tidak dapat membaca data.
 
 ## 5. Arsitektur backend
 
@@ -205,7 +207,7 @@ Browser tidak mengakses tabel secara langsung. Semua akses data melewati server.
 | GET, POST | `/api/orders` | Riwayat pesanan, checkout | Login |
 | GET | `/api/orders/:id` | Detail pesanan | Pemilik pesanan |
 | POST | `/api/contact` | Kirim pesan | Semua, jumlah kiriman dibatasi |
-| POST, PATCH | `/api/admin/products` dan `/api/admin/products/:id` | Tambah, ubah, nonaktifkan produk | Admin |
+| GET, POST, PATCH | `/api/admin/products` dan `/api/admin/products/:id` | Lihat, tambah, ubah, nonaktifkan produk | Admin |
 | GET, PATCH | `/api/admin/orders` dan `/api/admin/orders/:id` | Lihat pesanan, ubah status | Admin |
 | GET, PATCH | `/api/admin/messages` dan `/api/admin/messages/:id` | Lihat dan tandai pesan | Admin |
 

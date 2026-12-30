@@ -1,7 +1,7 @@
 import { config } from "dotenv";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
-import type { ApiResponse, Category } from "../src/types";
+import type { Category, ProductDetail } from "../src/types";
 
 config({ path: [".env.local", ".env"], quiet: true });
 
@@ -26,7 +26,7 @@ async function main() {
     }
 
     const [{ products, total }, categories] = await Promise.all([
-      getJson<ApiResponse>("https://dummyjson.com/products?limit=0"),
+      getJson<{ products: ProductDetail[]; total: number }>("https://dummyjson.com/products?limit=0"),
       getJson<Category[]>("https://dummyjson.com/products/categories"),
     ]);
     if (products.length === 0 || products.length !== total) {

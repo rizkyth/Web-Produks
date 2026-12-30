@@ -59,25 +59,25 @@ Gambaran pengguna ini adalah asumsi awal dan belum didasarkan pada wawancara ata
 
 Prioritas **Wajib** harus selesai agar tujuan tercapai. Prioritas **Tambahan** dikerjakan jika waktu cukup.
 
-Status menggambarkan aplikasi per 30 Desember 2026. **Sebagian** berarti fungsinya sudah berjalan, tetapi datanya masih dari DummyJSON.
+Status menggambarkan aplikasi per 30 Desember 2026. **Selesai (lokal)** berarti fungsinya sudah berjalan dan diuji dengan database lokal, tetapi belum dipasang di situs online.
 
 | Kode | Kebutuhan | Pengguna | Prioritas | Status |
 |---|---|---|---|---|
-| KF-01 | Sistem menampilkan daftar produk secara bertahap | Pengunjung | Wajib | Sebagian |
-| KF-02 | Sistem menyediakan pencarian dan filter kategori yang dapat dipakai bersamaan | Pengunjung | Wajib | Sebagian |
-| KF-03 | Sistem menampilkan detail, galeri foto, harga diskon, stok, dan ulasan produk | Pengunjung | Wajib | Sebagian |
-| KF-04 | Pengunjung dapat mengirim pesan kontak yang tersimpan di database | Pengunjung | Wajib | Sebagian; diuji di database lokal |
-| KF-05 | Pengunjung dapat mendaftar akun | Pengunjung | Wajib | Sebagian; diuji di database lokal |
-| KF-06 | Pengguna dapat masuk dan keluar | Pelanggan, Admin | Wajib | Sebagian; diuji di database lokal |
-| KF-07 | Pelanggan dapat menambah, mengubah jumlah, dan menghapus produk di keranjang | Pelanggan | Wajib | Belum |
-| KF-08 | Pelanggan dapat menyimpan dan menghapus produk favorit | Pelanggan | Tambahan | Belum |
-| KF-09 | Pelanggan dapat melakukan checkout dengan data penerima | Pelanggan | Wajib | Belum |
-| KF-10 | Sistem memeriksa stok dan menghitung ulang harga saat checkout | Pelanggan | Wajib | Belum |
-| KF-11 | Pelanggan dapat melihat riwayat dan detail pesanannya sendiri | Pelanggan | Wajib | Belum |
-| KF-12 | Pelanggan dapat menulis ulasan dengan rating 1 sampai 5 | Pelanggan | Tambahan | Belum |
-| KF-13 | Admin dapat menambah, mengubah, dan menonaktifkan produk | Admin | Wajib | Belum |
-| KF-14 | Admin dapat melihat pesanan dan mengubah statusnya | Admin | Wajib | Belum |
-| KF-15 | Admin dapat membaca pesan kontak dan menandainya selesai | Admin | Wajib | Belum |
+| KF-01 | Sistem menampilkan daftar produk secara bertahap | Pengunjung | Wajib | Selesai (lokal) |
+| KF-02 | Sistem menyediakan pencarian dan filter kategori yang dapat dipakai bersamaan | Pengunjung | Wajib | Selesai (lokal) |
+| KF-03 | Sistem menampilkan detail, galeri foto, harga diskon, stok, dan ulasan produk | Pengunjung | Wajib | Selesai (lokal) |
+| KF-04 | Pengunjung dapat mengirim pesan kontak yang tersimpan di database | Pengunjung | Wajib | Selesai (lokal) |
+| KF-05 | Pengunjung dapat mendaftar akun | Pengunjung | Wajib | Selesai (lokal) |
+| KF-06 | Pengguna dapat masuk dan keluar | Pelanggan, Admin | Wajib | Selesai (lokal) |
+| KF-07 | Pelanggan dapat menambah, mengubah jumlah, dan menghapus produk di keranjang | Pelanggan | Wajib | Selesai (lokal) |
+| KF-08 | Pelanggan dapat menyimpan dan menghapus produk favorit | Pelanggan | Tambahan | Selesai (lokal) |
+| KF-09 | Pelanggan dapat melakukan checkout dengan data penerima | Pelanggan | Wajib | Selesai (lokal) |
+| KF-10 | Sistem memeriksa stok dan menghitung ulang harga saat checkout | Pelanggan | Wajib | Selesai (lokal) |
+| KF-11 | Pelanggan dapat melihat riwayat dan detail pesanannya sendiri | Pelanggan | Wajib | Selesai (lokal) |
+| KF-12 | Pelanggan dapat menulis ulasan dengan rating 1 sampai 5 | Pelanggan | Tambahan | Selesai (lokal) |
+| KF-13 | Admin dapat menambah, mengubah, dan menonaktifkan produk | Admin | Wajib | Selesai (lokal) |
+| KF-14 | Admin dapat melihat pesanan dan mengubah statusnya | Admin | Wajib | Selesai (lokal) |
+| KF-15 | Admin dapat membaca pesan kontak dan menandainya selesai | Admin | Wajib | Selesai (lokal) |
 
 ## 6. Kebutuhan nonfungsional
 
@@ -108,7 +108,7 @@ Angka di bawah adalah target, bukan hasil pengukuran.
 | Data awal | Diimpor satu kali dari DummyJSON, sekitar 194 produk |
 | Perangkat pengguna | Browser modern dan koneksi internet |
 
-Backend, database, dan login masih berupa rancangan. Rinciannya ada di [dokumen perancangan](perancangan-database-dan-backend.md).
+Aplikasi sudah berjalan di database lokal; Neon dipakai saat dipasang online. Rinciannya ada di [dokumen perancangan](perancangan-database-dan-backend.md).
 
 ## 8. Jadwal pelaksanaan
 
@@ -155,7 +155,7 @@ gantt
 |---|---|
 | 1 | Dokumen kebutuhan selesai disusun dan menunggu persetujuan |
 | 2 | Selesai: arsitektur, ERD, UML, rancangan visual, wireframe, dan prototype |
-| 3 | Frontend katalog, skema database, skrip impor, login, serta API produk dan kontak sudah ada; database Neon, katalog dari database, dan fitur belanja belum |
+| 3 | Semua fitur KF-01 sampai KF-15 selesai dan diuji dengan database lokal; lihat [hasil pengujian](../testing.md) |
 | 4 | Versi katalog sudah online di Vercel; konfigurasi database, evaluasi, monitoring, dan backup belum |
 
 ## 9. Risiko

@@ -1,17 +1,24 @@
 import { Star, Package, Clock, ShieldCheck, Truck } from "lucide-react";
-import Image from "next/image";
-import { Button } from "@/components/ui/button";
+import { ProductCard } from "@/components/products/product-card";
+import { PurchasePanel } from "@/components/shop/purchase-panel";
+import { ReviewForm } from "@/components/shop/review-form";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { ProductGallery } from "@/components/products/product-gallery";
 import Link from "next/link";
-import type { Product } from "@/types";
-import { cn, capitalize, getDiscountedPrice } from "@/lib/utils";
+import type { Product, ProductDetail as Detail } from "@/types";
+import { cn, capitalize, formatPrice, productPath } from "@/lib/utils";
 
-export function ProductDetail({ product }: { product: Product }) {
-  const discountedPrice = getDiscountedPrice(product.price, product.discountPercentage);
-  const savings = product.price - discountedPrice;
+interface ProductDetailProps {
+  product: Detail;
+  related: Product[];
+  role: "customer" | "admin" | null;
+  wished: boolean;
+  reviewed: boolean;
+}
+
+export function ProductDetail({ product, related, role, wished, reviewed }: ProductDetailProps) {
 
   return (
     <div className="container mx-auto px-4 py-8 md:py-12 md:px-6 max-w-7xl">
@@ -80,14 +87,14 @@ export function ProductDetail({ product }: { product: Product }) {
           <div className="flex items-end gap-3">
             {product.discountPercentage > 0 ? (
               <>
-                <span className="text-3xl font-bold text-primary">${discountedPrice.toFixed(2)}</span>
-                <span className="text-xl text-muted-foreground line-through">${product.price.toFixed(2)}</span>
+                <span className="text-3xl font-bold text-primary">{formatPrice(product.finalPrice)}</span>
+                <span className="text-xl text-muted-foreground line-through">{formatPrice(product.price)}</span>
                 <Badge variant="destructive" className="text-sm px-3 py-0.5">
-                  Save ${savings.toFixed(2)}
+                  Save {formatPrice(product.price - product.finalPrice)}
                 </Badge>
               </>
             ) : (
-              <span className="text-3xl font-bold text-primary">${product.price.toFixed(2)}</span>
+              <span className="text-3xl font-bold text-primary">{formatPrice(product.price)}</span>
             )}
           </div>
 
@@ -112,15 +119,7 @@ export function ProductDetail({ product }: { product: Product }) {
             ))}
           </div>
 
-          {/* Action buttons */}
-          <div className="flex gap-3 pt-2">
-            <Button size="lg" className="flex-1 rounded-full font-semibold">
-              Add to Cart
-            </Button>
-            <Button size="lg" variant="outline" className="rounded-full font-semibold px-6">
-              ❤️
-            </Button>
-          </div>
+          <PurchasePanel product={product} wished={wished} />
 
           <p className="text-xs text-muted-foreground text-center">
             {product.returnPolicy}
@@ -186,28 +185,40 @@ export function ProductDetail({ product }: { product: Product }) {
         </div>
       </section>
 
-      {/* Related products - same category */}
-      <section className="mt-16">
-        <h2 className="text-2xl font-bold mb-6">Related Products</h2>
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-          {[
-            product.images[1],
-            product.images[2],
-          ]
-            .filter(Boolean)
-            .map((img, i) => (
-              <div key={i} className="relative aspect-square rounded-xl overflow-hidden border bg-muted">
-                <Image
-                  src={img!}
-                  alt={`Related ${i + 1}`}
-                  fill
-                  className="object-cover"
-                  sizes="(max-width: 768px) 50vw, 25vw"
-                />
-              </div>
-            ))}
-        </div>
+      <section className="mt-12">
+        <h2 className="mb-4 text-xl font-bold">Tulis ulasan</h2>
+        {role === null && (
+          <p className="text-sm text-muted-foreground">
+            <Link
+              href={`/login?next=${encodeURIComponent(productPath(product))}`}
+              className="font-medium text-foreground underline"
+            >
+              Masuk
+            </Link>{" "}
+            untuk menulis ulasan.
+          </p>
+        )}
+        {role === "admin" && (
+          <p className="text-sm text-muted-foreground">Ulasan hanya dapat ditulis oleh pelanggan.</p>
+        )}
+        {role === "customer" &&
+          (reviewed ? (
+            <p className="text-sm text-muted-foreground">Terima kasih, ulasan Anda sudah tampil.</p>
+          ) : (
+            <ReviewForm productId={product.id} />
+          ))}
       </section>
+
+      {related.length > 0 && (
+        <section className="mt-16">
+          <h2 className="text-2xl font-bold mb-6">Related Products</h2>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            {related.map((item) => (
+              <ProductCard key={item.id} product={item} />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

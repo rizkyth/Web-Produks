@@ -14,8 +14,6 @@ import type { ApiResponse, Product } from "@/types";
 
 const PAGE_SIZE = 12;
 
-const API_URL = "https://dummyjson.com/products";
-
 interface ProductsResult {
   key: string;
   products: Product[];
@@ -32,25 +30,14 @@ async function fetchPage(
     limit: String(PAGE_SIZE),
     skip: String(skip),
   });
-  let url = API_URL;
-  if (query) {
-    url = `${API_URL}/search`;
-    params.set("q", query);
-    // The API cannot search within a category, so fetch every match and filter here.
-    if (category !== "all") params.set("limit", "0");
-  } else if (category !== "all") {
-    url = `${API_URL}/category/${encodeURIComponent(category)}`;
-  }
+  if (query) params.set("q", query);
+  if (category !== "all") params.set("category", category);
 
-  const data = await fetchJson<ApiResponse>(`${url}?${params.toString()}`);
+  const data = await fetchJson<ApiResponse>(`/api/products?${params.toString()}`);
   if (!Array.isArray(data?.products) || typeof data?.total !== "number") {
     throw new Error("Format respons produk tidak valid.");
   }
 
-  if (query && category !== "all") {
-    const products = data.products.filter((p) => p.category === category);
-    return { products, total: products.length };
-  }
   return { products: data.products, total: data.total };
 }
 

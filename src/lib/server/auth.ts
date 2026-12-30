@@ -118,3 +118,16 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
   });
   return session && session.expiresAt > new Date() ? session.user : null;
 }
+
+/** Pengguna yang sedang masuk dengan peran tertentu; selain itu permintaan ditolak. */
+export async function requireUser(role: CurrentUser["role"]): Promise<CurrentUser> {
+  const user = await getCurrentUser();
+  if (!user) throw new ApiError(401, "Silakan masuk lebih dulu.");
+  if (user.role !== role) {
+    throw new ApiError(
+      403,
+      role === "admin" ? "Halaman ini hanya untuk admin." : "Akun admin tidak dipakai untuk berbelanja."
+    );
+  }
+  return user;
+}

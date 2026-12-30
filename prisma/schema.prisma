@@ -133,7 +133,8 @@ model Review {
   product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
   user    User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
 
-  @@index([productId])
+  /// Satu ulasan per pengguna untuk tiap produk.
+  @@unique([productId, userId])
   @@index([userId])
   @@map("reviews")
 }

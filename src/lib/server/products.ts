@@ -1,7 +1,7 @@
-import type { Prisma } from "@/generated/prisma/client";
+import { Prisma } from "@/generated/prisma/client";
 import { getDb } from "./db";
 import { ApiError } from "./http";
-import type { ProductQuery } from "./validation";
+import type { ProductQuery, ReviewInput } from "./validation";
 
 const LOW_STOCK = 5;
 
@@ -10,6 +10,14 @@ type ProductRow = Prisma.ProductGetPayload<{ include: { category: true } }>;
 function availabilityStatus(stock: number): string {
   if (stock === 0) return "Out of Stock";
   return stock <= LOW_STOCK ? "Low Stock" : "In Stock";
+}
+
+/** Harga setelah diskon, dibulatkan ke sen. Dipakai katalog, keranjang, dan pesanan. */
+export function finalPrice(row: { price: Prisma.Decimal; discountPercentage: Prisma.Decimal }) {
+  return row.price
+    .mul(new Prisma.Decimal(100).sub(row.discountPercentage))
+    .div(100)
+    .toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
 }
 
 // Nama kolom mengikuti DummyJSON agar komponen yang ada tetap dapat dipakai.
@@ -21,6 +29,7 @@ function toProduct(row: ProductRow, rating: number) {
     category: row.category.slug,
     price: row.price.toNumber(),
     discountPercentage: row.discountPercentage.toNumber(),
+    finalPrice: finalPrice(row).toNumber(),
     rating: Math.round(rating * 100) / 100,
     stock: row.stock,
     tags: row.tags,
@@ -81,6 +90,16 @@ export async function listProducts({ q, category, limit, skip }: ProductQuery) {
   };
 }
 
+/** Produk sesuai urutan `ids`. */
+export async function productsByIds(ids: number[]) {
+  const [rows, ratings] = await Promise.all([
+    getDb().product.findMany({ where: { id: { in: ids } }, include: { category: true } }),
+    averageRatings(ids),
+  ]);
+  const products = new Map(rows.map((r) => [r.id, toProduct(r, ratings.get(r.id) ?? 0)]));
+  return ids.flatMap((id) => products.get(id) ?? []);
+}
+
 export async function listReviews(productId: number) {
   const product = await getDb().product.findFirst({
     where: { id: productId, isActive: true },
@@ -107,6 +126,27 @@ export async function getProduct(id: number) {
     ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
     : 0;
   return { ...toProduct(row, rating), images: row.images.map((i) => i.url), reviews };
+}
+
+export async function hasReviewed(userId: string, productId: number): Promise<boolean> {
+  return (await getDb().review.count({ where: { userId, productId } })) > 0;
+}
+
+export async function createReview(
+  user: { id: string; name: string },
+  productId: number,
+  input: ReviewInput
+): Promise<void> {
+  const db = getDb();
+  if (!(await db.product.count({ where: { id: productId, isActive: true } }))) {
+    throw new ApiError(404, "Produk tidak ditemukan.");
+  }
+  await db.review
+    .create({ data: { ...input, productId, userId: user.id, reviewerName: user.name } })
+    .catch((error: { code?: string }) => {
+      if (error.code === "P2002") throw new ApiError(409, "Anda sudah mengulas produk ini.");
+      throw error;
+    });
 }
 
 export async function listCategories() {

@@ -2,6 +2,8 @@
 
 ## Proyek: tugasweb (E-commerce Next.js dengan API dummyjson)
 
+> Bagian 1 sampai 9 adalah hasil pengujian versi katalog, 16 Desember 2026, saat data masih diambil dari DummyJSON. Versi sekarang memakai database sendiri, dan hasil ujinya ada di [bagian 10](#10-pengujian-versi-dengan-database-30-desember-2026).
+
 ---
 
 ## 1. Pengujian Lapisan API (`src/lib/api.ts`)
@@ -399,5 +401,59 @@ TC-E2E-11  PASS  /contact -> HTTP 200
 
 ---
 
-*Dibuat: 16 Desember 2026*
+## 10. Pengujian versi dengan database, 30 Desember 2026
+
+Semua pengujian dijalankan di database lokal. Situs online dan database Neon belum diuji.
+
+### 10.1 Uji otomatis: 122 dari 122 lolos
+
+Jalankan dengan `npm test`. Uji integrasi membuat PostgreSQL sementara di memori, jadi database yang dipakai aplikasi tidak tersentuh.
+
+| File | Jenis | Isi |
+|---|---|---|
+| `src/lib/utils.test.ts`, `src/lib/api.test.ts` | Unit | Format harga, slug, diskon, pengambilan data |
+| `src/lib/server/validation.test.ts`, `shop-validation.test.ts` | Unit | Input API yang valid dan tidak valid |
+| `src/lib/server/auth.test.ts` | Unit | Hash password dan alamat tujuan setelah login |
+| `src/lib/server/shop.test.ts` | Integrasi | Keranjang, checkout, pesanan, wishlist, ulasan, dan admin dengan database |
+
+### 10.2 Uji integrasi dan fungsional
+
+| Kode | Kebutuhan | Yang diuji | Hasil |
+|---|---|---|---|
+| TC-INT-01 | KF-02 | Pencarian digabung dengan kategori | Lolos |
+| TC-INT-02 | KF-04, KF-15 | Pesan kontak tersimpan, dibaca admin, dan ditandai selesai | Lolos |
+| TC-INT-03 | KF-05, KF-06 | Daftar, masuk, keluar, serta batas 5 percobaan masuk | Lolos |
+| TC-INT-04 | KF-07 | Tambah, ubah jumlah, hapus; jumlah melebihi stok ditolak | Lolos |
+| TC-INT-05 | KF-08 | Simpan dan hapus produk di wishlist | Lolos |
+| TC-INT-06 | KF-09, KF-10 | Checkout mengurangi stok dan menghitung harga di server | Lolos |
+| TC-INT-07 | KF-10 | Dua pembeli berebut stok terakhir: hanya satu berhasil | Lolos |
+| TC-INT-08 | KF-09 | Klik ganda hanya membuat satu pesanan | Lolos |
+| TC-INT-09 | KF-11 | Riwayat tidak berubah saat harga produk diubah | Lolos |
+| TC-INT-10 | KF-12 | Satu ulasan per pengguna; rating produk ikut berubah | Lolos |
+| TC-INT-11 | KF-13 | Tambah produk dengan foto, ubah, nonaktifkan | Lolos |
+| TC-INT-12 | KF-14 | Ubah status; pembatalan mengembalikan stok satu kali | Lolos |
+| TC-INT-13 | KNF-02 | Database hanya berisi hash password | Lolos |
+| TC-INT-14 | KNF-03 | Pengunjung, pelanggan, dan admin ditolak di halaman dan API yang bukan haknya | Lolos |
+| TC-INT-15 | KNF-05 | Checkout gagal tidak menyisakan pesanan atau perubahan stok | Lolos |
+| TC-INT-16 | KNF-06 | Tidak ada halaman yang melebar keluar layar pada 375, 768, dan 1280 piksel | Lolos |
+| TC-INT-17 | KNF-09 | Lint, pemeriksaan tipe, dan build | Lolos |
+
+### 10.3 Cacat yang ditemukan dan diperbaiki
+
+| ID | Deskripsi | Status |
+|---|---|---|
+| BUG-008 | Semua halaman detail produk menampilkan 404 karena pemeriksaan offline juga berjalan di server | Ditutup |
+| BUG-009 | Bagian "Related Products" menampilkan foto lain dari produk yang sama, bukan produk sejenis | Ditutup |
+| BUG-010 | Tombol keranjang di kartu produk tidak berfungsi dan hanya terlihat saat kursor di atasnya | Ditutup |
+| BUG-011 | Produk dengan stok di bawah minimal pembelian tidak diberi keterangan | Ditutup |
+
+### 10.4 Belum diuji
+
+- KNF-01, kecepatan halaman: diukur setelah situs online.
+- KNF-08, Edge dan Firefox: baru diuji di browser berbasis Chromium.
+- KNF-10, pencadangan dan pemulihan database.
+
+---
+
+*Dibuat: 16 Desember 2026, diperbarui 30 Desember 2026*
 *Pengujian oleh: Sesi Pengujian Blackbox*
