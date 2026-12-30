@@ -9,7 +9,8 @@ import { Input } from "@/components/ui/input";
 import { ProductCard } from "@/components/products/product-card";
 import { CategoryFilter } from "@/components/products/category-filter";
 import { MotionCard } from "@/components/ui/motion-card";
-import type { Product } from "@/types";
+import { fetchJson } from "@/lib/api";
+import type { ApiResponse, Product } from "@/types";
 
 const PAGE_SIZE = 12;
 
@@ -41,15 +42,22 @@ async function fetchPage(
     url = `${API_URL}/category/${encodeURIComponent(category)}`;
   }
 
-  const res = await fetch(`${url}?${params.toString()}`);
-  if (!res.ok) throw new Error("Failed to load");
-  const data: { products: Product[]; total: number } = await res.json();
+  const data = await fetchJson<ApiResponse>(`${url}?${params.toString()}`);
+  if (!Array.isArray(data?.products) || typeof data?.total !== "number") {
+    throw new Error("Format respons produk tidak valid.");
+  }
 
   if (query && category !== "all") {
     const products = data.products.filter((p) => p.category === category);
     return { products, total: products.length };
   }
   return { products: data.products, total: data.total };
+}
+
+function errorMessage(caught: unknown, fallback: string): string {
+  // fetch() reports network failures as a TypeError with a browser-specific message.
+  if (caught instanceof TypeError || !(caught instanceof Error)) return fallback;
+  return caught.message;
 }
 
 export function ProductsClient() {
@@ -77,6 +85,7 @@ function ProductsCatalog({
   const [debouncedQuery, setDebouncedQuery] = useState(initialQuery.trim());
   const [category, setCategory] = useState(initialCategory);
   const [showFilters, setShowFilters] = useState(false);
+  const [retryKey, setRetryKey] = useState(0);
 
   // Debounce search
   useEffect(() => {
@@ -85,7 +94,7 @@ function ProductsCatalog({
   }, [query]);
 
   // A result only counts if it belongs to the current filters; otherwise we are loading.
-  const requestKey = JSON.stringify([debouncedQuery, category]);
+  const requestKey = JSON.stringify([debouncedQuery, category, retryKey]);
   const current = result?.key === requestKey ? result : null;
   const loading = current === null;
   const products = current?.products ?? [];
@@ -99,13 +108,13 @@ function ProductsCatalog({
       .then((data) => {
         if (!cancelled) setResult({ key: requestKey, ...data, error: null });
       })
-      .catch(() => {
+      .catch((caught) => {
         if (cancelled) return;
         setResult({
           key: requestKey,
           products: [],
           total: 0,
-          error: "Gagal memuat produk. Periksa koneksi internet.",
+          error: errorMessage(caught, "Gagal memuat produk. Periksa koneksi internet."),
         });
       });
 
@@ -127,8 +136,11 @@ function ProductsCatalog({
         products: [...prev.products, ...data.products],
         error: null,
       }));
-    } catch {
-      update((prev) => ({ ...prev, error: "Gagal memuat produk tambahan." }));
+    } catch (caught) {
+      update((prev) => ({
+        ...prev,
+        error: errorMessage(caught, "Gagal memuat produk tambahan."),
+      }));
     } finally {
       setLoadingMore(false);
     }
@@ -222,8 +234,17 @@ function ProductsCatalog({
 
       {/* States */}
       {error && (
-        <div className="rounded-xl border border-destructive/40 bg-destructive/5 p-6 text-center text-destructive mb-8">
-          {error}
+        <div className="rounded-xl border border-destructive/40 bg-destructive/5 p-6 text-center mb-8 space-y-4">
+          <p className="text-destructive">{error}</p>
+          <Button
+            type="button"
+            variant="outline"
+            className="rounded-full"
+            disabled={loadingMore}
+            onClick={products.length > 0 ? loadMore : () => setRetryKey((k) => k + 1)}
+          >
+            Coba Lagi
+          </Button>
         </div>
       )}
 
@@ -238,6 +259,7 @@ function ProductsCatalog({
           ))}
         </div>
       ) : products.length === 0 ? (
+        !error && (
         <div className="text-center py-20">
           <p className="text-5xl mb-4">🔍</p>
           <h3 className="text-xl font-semibold mb-2">No products found</h3>
@@ -248,6 +270,7 @@ function ProductsCatalog({
             Reset Filters
           </Button>
         </div>
+        )
       ) : (
         <>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">

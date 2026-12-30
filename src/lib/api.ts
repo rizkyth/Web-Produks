@@ -1,6 +1,48 @@
 import type { ApiResponse, Product } from "@/types";
 
 const BASE_URL = "https://dummyjson.com";
+const REQUEST_TIMEOUT_MS = 10_000;
+
+export async function fetchJson<T>(
+  url: string,
+  init: RequestInit & { next?: { revalidate: number } } = {}
+): Promise<T> {
+  // Node.js also defines `navigator`, but without `onLine`, so compare with false.
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    throw new Error("Kamu sedang offline. Periksa koneksi internet lalu coba lagi.");
+  }
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+  try {
+    const res = await fetch(url, { ...init, signal: controller.signal });
+    if (!res.ok) {
+      throw new Error(
+        res.status === 404
+          ? "Data tidak ditemukan."
+          : "Layanan sedang bermasalah. Silakan coba lagi."
+      );
+    }
+
+    const contentType = res.headers.get("content-type") ?? "";
+    if (!contentType.includes("application/json")) {
+      throw new Error("Respons dari server tidak valid.");
+    }
+
+    return await res.json();
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") {
+      throw new Error("Permintaan terlalu lama. Silakan coba lagi.");
+    }
+    if (error instanceof SyntaxError) {
+      throw new Error("Respons server tidak dapat dibaca.");
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
 
 export async function fetchProducts(
   params: { limit?: number; skip?: number; category?: string; search?: string } = {}
@@ -8,33 +50,36 @@ export async function fetchProducts(
   const searchParams = new URLSearchParams();
   if (params.limit) searchParams.set("limit", String(params.limit));
   if (params.skip) searchParams.set("skip", String(params.skip));
-  if (params.category) searchParams.set("category", params.category);
   if (params.search) searchParams.set("q", params.search);
 
-  const path = params.search ? "/products/search" : "/products";
-  const url = `${BASE_URL}${path}?${searchParams.toString()}`;
-  const res = await fetch(url, { cache: "force-cache", next: { revalidate: 3600 } });
-  if (!res.ok) throw new Error("Failed to fetch products");
-  return res.json();
+  const baseUrl = params.category
+    ? `${BASE_URL}/products/category/${params.category}`
+    : params.search
+      ? `${BASE_URL}/products/search`
+      : `${BASE_URL}/products`;
+  const url = `${baseUrl}?${searchParams.toString()}`;
+  return fetchJson<ApiResponse>(url, {
+    cache: "force-cache",
+    next: { revalidate: 3600 },
+  });
 }
 
 export async function fetchCategories(): Promise<
   Array<{ slug: string; name: string; url: string }>
 > {
-  const res = await fetch(`${BASE_URL}/products/categories`, {
+  return fetchJson<Array<{ slug: string; name: string; url: string }>>(
+    `${BASE_URL}/products/categories`,
+    {
     cache: "force-cache",
     next: { revalidate: 86400 },
-  });
-  if (!res.ok) throw new Error("Failed to fetch categories");
-  return res.json();
+    }
+  );
 }
 
 export async function fetchProductById(id: number): Promise<Product> {
-  const res = await fetch(`${BASE_URL}/products/${id}`, {
+  return fetchJson<Product>(`${BASE_URL}/products/${id}`, {
     cache: "no-store",
   });
-  if (!res.ok) throw new Error("Failed to fetch product");
-  return res.json();
 }
 
 export async function fetchProductsByCategory(
@@ -42,10 +87,8 @@ export async function fetchProductsByCategory(
   limit = 30,
   skip = 0
 ): Promise<ApiResponse> {
-  const res = await fetch(
+  return fetchJson<ApiResponse>(
     `${BASE_URL}/products/category/${category}?limit=${limit}&skip=${skip}`,
     { cache: "force-cache", next: { revalidate: 3600 } }
   );
-  if (!res.ok) throw new Error("Failed to fetch products by category");
-  return res.json();
 }

@@ -178,7 +178,9 @@ export function ProductDetail({ product }: { product: Product }) {
                   ))}
                 </div>
               </div>
-              <p className="text-sm text-muted-foreground leading-relaxed">&ldquo;{review.comment}&rdquo;</p>
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                &ldquo;{review.comment}&rdquo;
+              </p>
             </div>
           ))}
         </div>
