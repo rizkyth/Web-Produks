@@ -155,7 +155,7 @@ gantt
 |---|---|
 | 1 | Dokumen kebutuhan selesai disusun dan menunggu persetujuan |
 | 2 | Selesai: arsitektur, ERD, UML, rancangan visual, wireframe, dan prototype |
-| 3 | Frontend katalog sudah ada; database, backend, dan fitur belanja belum |
+| 3 | Frontend katalog, skema database, dan skrip impor sudah ada; database Supabase, backend, dan fitur belanja belum |
 | 4 | Versi katalog sudah online di Vercel; konfigurasi database, evaluasi, monitoring, dan backup belum |
 
 ## 9. Risiko

@@ -5,8 +5,8 @@
 | **Proyek** | ShopHub (Web-Produks) |
 | **Tahap** | Tahap 2, Perancangan Sistem |
 | **Tanggal** | 30 Desember 2026 |
-| **Dokumen terkait** | [Dokumen kebutuhan sistem](dokumen-kebutuhan-sistem.md) |
-| **Status** | Rancangan. Database dan backend belum diimplementasikan. |
+| **Dokumen terkait** | [Dokumen kebutuhan sistem](dokumen-kebutuhan-sistem.md), [Panduan database](panduan-database.md) |
+| **Status** | Skema database dan impor data sudah dibuat di folder `prisma`. Backend belum diimplementasikan. |
 
 ## 1. Tujuan
 
@@ -147,6 +147,8 @@ Versi yang bisa diedit di draw.io: [erd-shophub.drawio](erd-shophub.drawio)
 3. **Produk dinonaktifkan, bukan dihapus.** `is_active = false` menyembunyikan produk tanpa merusak pesanan lama.
 4. **Keranjang disimpan per pengguna di database.** Pengunjung harus login sebelum mengisi keranjang.
 5. **Uang memakai tipe `decimal`** untuk menghindari kesalahan pembulatan.
+6. **`role` dan `status` memakai tipe enum PostgreSQL**, sehingga nilai di luar daftar ditolak database.
+7. **Row Level Security aktif di semua tabel tanpa policy.** API publik Supabase tidak dapat membaca data; hanya server yang dapat mengaksesnya.
 
 ## 5. Arsitektur backend
 
