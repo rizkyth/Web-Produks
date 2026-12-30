@@ -405,7 +405,7 @@ TC-E2E-11  PASS  /contact -> HTTP 200
 
 Semua pengujian dijalankan di database lokal. Situs online dan database Neon belum diuji.
 
-### 10.1 Uji otomatis: 137 dari 137 lolos
+### 10.1 Uji otomatis: 138 dari 138 lolos
 
 Jalankan dengan `npm test`. Uji integrasi membuat PostgreSQL sementara di memori, jadi database yang dipakai aplikasi tidak tersentuh.
 

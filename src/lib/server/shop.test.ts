@@ -7,7 +7,7 @@ import { countCart, getCart, removeCartItem, setCartItem } from './cart';
 import { createContactMessage } from './contact';
 import { getDb } from './db';
 import { createOrder, getOrder, listOrders, updateOrderStatus } from './orders';
-import { createReview, getProduct, listProducts } from './products';
+import { createReview, getProduct, getStoreStats, listProducts } from './products';
 import { addToWishlist, getWishlist, removeFromWishlist } from './wishlist';
 
 // Uji integrasi: layanan server dijalankan pada PostgreSQL sementara di memori.
@@ -168,6 +168,12 @@ test('ulasan (KF-12): satu per pengguna, dan rating produk ikut berubah', async 
   await createReview({ id: BIMA, name: 'Bima' }, 1, { rating: 1, comment: 'Kurang' });
   await expect(createReview({ id: DEWI, name: 'Dewi' }, 1, { rating: 5, comment: 'Lagi' })).rejects.toEqual(status(409));
   expect(await getProduct(1)).toMatchObject({ rating: 2.5 });
+});
+
+test('angka toko di beranda berasal dari database, tanpa produk nonaktif', async () => {
+  await createReview({ id: DEWI, name: 'Dewi' }, 1, { rating: 4, comment: 'Bagus' });
+  await createReview({ id: DEWI, name: 'Dewi' }, 2, { rating: 1, comment: 'Kurang' });
+  expect(await getStoreStats()).toEqual({ products: 3, categories: 1, reviews: 2, rating: 2.5 });
 });
 
 test('pencarian dan kategori dapat digabung (KF-02)', async () => {

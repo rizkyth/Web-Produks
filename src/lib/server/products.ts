@@ -149,6 +149,21 @@ export async function createReview(
     });
 }
 
+/** Angka toko untuk beranda, dihitung dari produk yang sedang dijual. */
+export async function getStoreStats() {
+  const db = getDb();
+  const [products, categories, reviews] = await Promise.all([
+    db.product.count({ where: { isActive: true } }),
+    db.category.count({ where: { products: { some: { isActive: true } } } }),
+    db.review.aggregate({
+      where: { product: { isActive: true } },
+      _count: true,
+      _avg: { rating: true },
+    }),
+  ]);
+  return { products, categories, reviews: reviews._count, rating: reviews._avg.rating ?? 0 };
+}
+
 export async function listCategories() {
   return getDb().category.findMany({
     select: { slug: true, name: true },
