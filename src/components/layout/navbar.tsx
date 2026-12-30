@@ -51,10 +51,10 @@ export function Navbar() {
   };
 
   const navLinks = [
-    { href: "/", label: "Home" },
-    { href: "/products", label: "Products" },
-    { href: "/about", label: "About" },
-    { href: "/contact", label: "Contact" },
+    { href: "/", label: "Beranda" },
+    { href: "/products", label: "Produk" },
+    { href: "/about", label: "Tentang" },
+    { href: "/contact", label: "Kontak" },
   ];
 
   const accountLinks =
@@ -127,7 +127,7 @@ export function Navbar() {
                   <Input
                     type="search"
                     name="q"
-                    placeholder="Search products…"
+                    placeholder="Cari produk…"
                     className="w-52 h-9 pl-9 rounded-lg text-sm"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
@@ -178,7 +178,7 @@ export function Navbar() {
                   variant="ghost"
                   size="icon"
                   onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-                  aria-label="Toggle theme"
+                  aria-label="Ganti tema"
                   className="rounded-lg"
                 >
                   <Sun className="h-5 w-5 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
@@ -196,7 +196,7 @@ export function Navbar() {
                   size="icon"
                   className="md:hidden rounded-lg"
                   onClick={() => setMobileOpen(!mobileOpen)}
-                  aria-label="Toggle menu"
+                  aria-label={mobileOpen ? "Tutup menu" : "Buka menu"}
                 >
                   {mobileOpen ? (
                     <X className="h-5 w-5" />
@@ -227,7 +227,7 @@ export function Navbar() {
                   <Input
                     type="search"
                     name="q"
-                    placeholder="Search products…"
+                    placeholder="Cari produk…"
                     className="w-full h-10 pl-9 rounded-lg text-sm"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}

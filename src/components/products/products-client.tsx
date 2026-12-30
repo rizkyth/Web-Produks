@@ -10,6 +10,7 @@ import { ProductCard } from "@/components/products/product-card";
 import { CategoryFilter } from "@/components/products/category-filter";
 import { MotionCard } from "@/components/ui/motion-card";
 import { fetchJson } from "@/lib/api";
+import { categoryLabel } from "@/lib/labels";
 import type { ApiResponse, Product } from "@/types";
 
 const PAGE_SIZE = 12;
@@ -157,11 +158,11 @@ function ProductsCatalog({
       {/* Header */}
       <MotionCard variant="fade-down" delay={0}>
         <div className="mb-8">
-          <h1 className="text-3xl md:text-4xl font-bold mb-2">All Products</h1>
+          <h1 className="text-3xl md:text-4xl font-bold mb-2">Semua Produk</h1>
           <p className="text-muted-foreground">
-            {loading ? "Loading products…" : `${total} products found`}
-            {category !== "all" && ` in "${category.replace("-", " ")}"`}
-            {debouncedQuery && ` for "${debouncedQuery}"`}
+            {loading ? "Memuat produk…" : `${total} produk ditemukan`}
+            {category !== "all" && ` di ${categoryLabel(category)}`}
+            {debouncedQuery && ` untuk "${debouncedQuery}"`}
           </p>
         </div>
       </MotionCard>
@@ -173,7 +174,7 @@ function ProductsCatalog({
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               type="search"
-              placeholder="Search products by name…"
+              placeholder="Cari produk…"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               className="pl-9 h-11 rounded-lg"
@@ -185,7 +186,7 @@ function ProductsCatalog({
             onClick={() => setShowFilters((v) => !v)}
           >
             <SlidersHorizontal className="h-4 w-4" />
-            Filters
+             Filter
             {activeFilters > 0 && (
               <span className="ml-1 rounded-full bg-primary text-primary-foreground text-xs px-2 py-0.5">
                 {activeFilters}
@@ -249,12 +250,12 @@ function ProductsCatalog({
         !error && (
         <div className="text-center py-20">
           <p className="text-5xl mb-4">🔍</p>
-          <h3 className="text-xl font-semibold mb-2">No products found</h3>
+          <h3 className="text-xl font-semibold mb-2">Produk tidak ditemukan</h3>
           <p className="text-muted-foreground mb-6">
             Coba kata kunci lain atau reset filter.
           </p>
           <Button onClick={resetAll} className="rounded-full">
-            Reset Filters
+            Reset Filter
           </Button>
         </div>
         )
@@ -283,11 +284,11 @@ function ProductsCatalog({
               >
                 {loadingMore ? (
                   <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Loading…
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Memuat…
                   </>
                 ) : (
                   <>
-                    Load More ({products.length}/{total}){" "}
+                    Muat Lebih Banyak ({products.length}/{total}){" "}
                     <ChevronDown className="ml-2 h-4 w-4" />
                   </>
                 )}

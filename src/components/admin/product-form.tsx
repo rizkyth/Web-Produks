@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { notify, send } from "@/lib/client";
 import { shrinkImage } from "@/lib/image";
+import { categoryLabel } from "@/lib/labels";
 import type { AdminProduct } from "@/lib/server/admin";
 import type { Category } from "@/types";
 
@@ -92,7 +93,7 @@ export function ProductForm({
             className="block h-11 w-full rounded-lg border border-input bg-background px-2.5"
           >
             {categories.map((category) => (
-              <option key={category.slug} value={category.slug}>{category.name}</option>
+              <option key={category.slug} value={category.slug}>{categoryLabel(category.slug)}</option>
             ))}
           </select>
         </label>

@@ -2,8 +2,8 @@ import { Suspense } from "react";
 import { ProductsClient } from "@/components/products/products-client";
 
 export const metadata = {
-  title: "All Products — ShopHub",
-  description: "Browse all products across 25 categories.",
+  title: "Semua Produk",
+  description: "Lihat semua produk dalam 24 kategori.",
 };
 
 export default function ProductsPage() {

@@ -43,7 +43,7 @@ export function ProductCard({ product }: { product: Product }) {
                 variant="outline"
                 className="absolute top-3 left-3 text-xs shadow-sm"
               >
-                {soldOut ? "Stok habis" : `Only ${product.stock} left`}
+                {soldOut ? "Stok habis" : `Sisa ${product.stock}`}
               </Badge>
             )}
           </div>

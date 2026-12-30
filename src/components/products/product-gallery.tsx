@@ -30,7 +30,7 @@ export function ProductGallery({ images, title }: ProductGalleryProps) {
               key={img}
               type="button"
               onClick={() => setSelected(i)}
-              aria-label={`Show image ${i + 1} of ${title}`}
+              aria-label={`Tampilkan foto ${i + 1} dari ${title}`}
               aria-pressed={i === selected}
               className={cn(
                 "relative w-20 h-20 shrink-0 overflow-hidden rounded-lg border-2 transition-all",

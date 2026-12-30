@@ -1,33 +1,11 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { CATEGORY_LABELS } from "@/lib/labels";
 
 const ALL_CATEGORIES = [
-  { value: "all", label: "All Products" },
-  { value: "beauty", label: "Beauty" },
-  { value: "fragrances", label: "Fragrances" },
-  { value: "furniture", label: "Furniture" },
-  { value: "groceries", label: "Groceries" },
-  { value: "home-decoration", label: "Home Decor" },
-  { value: "kitchen-accessories", label: "Kitchen" },
-  { value: "laptops", label: "Laptops" },
-  { value: "mens-shirts", label: "Mens Shirts" },
-  { value: "mens-shoes", label: "Mens Shoes" },
-  { value: "mens-watches", label: "Mens Watches" },
-  { value: "mobile-accessories", label: "Mobile Acc." },
-  { value: "motorcycle", label: "Motorcycle" },
-  { value: "skin-care", label: "Skin Care" },
-  { value: "smartphones", label: "Smartphones" },
-  { value: "sports-accessories", label: "Sports" },
-  { value: "sunglasses", label: "Sunglasses" },
-  { value: "tablets", label: "Tablets" },
-  { value: "tops", label: "Tops" },
-  { value: "vehicle", label: "Vehicle" },
-  { value: "womens-bags", label: "Womens Bags" },
-  { value: "womens-dresses", label: "Womens Dresses" },
-  { value: "womens-jewellery", label: "Jewellery" },
-  { value: "womens-shoes", label: "Womens Shoes" },
-  { value: "womens-watches", label: "Womens Watches" },
+  { value: "all", label: "Semua Produk" },
+  ...Object.entries(CATEGORY_LABELS).map(([value, label]) => ({ value, label })),
 ];
 
 interface CategoryFilterProps {

@@ -405,13 +405,13 @@ TC-E2E-11  PASS  /contact -> HTTP 200
 
 Semua pengujian dijalankan di database lokal. Situs online dan database Neon belum diuji.
 
-### 10.1 Uji otomatis: 122 dari 122 lolos
+### 10.1 Uji otomatis: 137 dari 137 lolos
 
 Jalankan dengan `npm test`. Uji integrasi membuat PostgreSQL sementara di memori, jadi database yang dipakai aplikasi tidak tersentuh.
 
 | File | Jenis | Isi |
 |---|---|---|
-| `src/lib/utils.test.ts`, `src/lib/api.test.ts` | Unit | Format harga, slug, diskon, pengambilan data |
+| `src/lib/utils.test.ts`, `api.test.ts`, `labels.test.ts` | Unit | Format harga, slug, diskon, pengambilan data, terjemahan kategori dan info produk |
 | `src/lib/server/validation.test.ts`, `shop-validation.test.ts` | Unit | Input API yang valid dan tidak valid |
 | `src/lib/server/auth.test.ts` | Unit | Hash password dan alamat tujuan setelah login |
 | `src/lib/server/shop.test.ts` | Integrasi | Keranjang, checkout, pesanan, wishlist, ulasan, dan admin dengan database |

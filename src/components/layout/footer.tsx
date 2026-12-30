@@ -28,20 +28,20 @@ export function Footer() {
               ShopHub
             </Link>
             <p className="text-sm text-muted-foreground leading-relaxed">
-              Your one-stop destination for quality products at unbeatable prices.
-              Shop with confidence.
+              Tempat belanja produk berkualitas dengan harga terbaik. Belanja
+              dengan tenang.
             </p>
           </div>
 
           {/* Quick Links */}
           <div className="space-y-3">
-            <h4 className="font-semibold text-foreground">Quick Links</h4>
+            <h4 className="font-semibold text-foreground">Tautan</h4>
             <ul className="space-y-2 text-sm">
               {[
-                { label: "Home", href: "/" },
-                { label: "Products", href: "/products" },
-                { label: "About Us", href: "/about" },
-                { label: "Contact", href: "/contact" },
+                { label: "Beranda", href: "/" },
+                { label: "Produk", href: "/products" },
+                { label: "Tentang Kami", href: "/about" },
+                { label: "Kontak", href: "/contact" },
               ].map((link, i) => (
                 <motion.li
                   key={link.href}
@@ -64,13 +64,13 @@ export function Footer() {
 
           {/* Categories */}
           <div className="space-y-3">
-            <h4 className="font-semibold text-foreground">Categories</h4>
+            <h4 className="font-semibold text-foreground">Kategori</h4>
             <ul className="space-y-2 text-sm">
               {[
-                { label: "Beauty & Cosmetics", href: "/products?category=beauty" },
-                { label: "Fragrances", href: "/products?category=fragrances" },
-                { label: "Furniture", href: "/products?category=furniture" },
-                { label: "Groceries", href: "/products?category=groceries" },
+                { label: "Kecantikan", href: "/products?category=beauty" },
+                { label: "Parfum", href: "/products?category=fragrances" },
+                { label: "Furnitur", href: "/products?category=furniture" },
+                { label: "Bahan Makanan", href: "/products?category=groceries" },
               ].map((cat, i) => (
                 <motion.li
                   key={cat.href}
@@ -97,7 +97,7 @@ export function Footer() {
 
           {/* Contact */}
           <div className="space-y-3">
-            <h4 className="font-semibold text-foreground">Contact Us</h4>
+            <h4 className="font-semibold text-foreground">Hubungi Kami</h4>
             <ul className="space-y-3 text-sm text-muted-foreground">
               <li className="flex items-center gap-2">
                 <MapPin className="h-4 w-4 shrink-0" />
@@ -127,7 +127,7 @@ export function Footer() {
         </div>
 
         <div className="mt-10 border-t pt-6 text-center text-sm text-muted-foreground">
-          <p>&copy; 2025 ShopHub. All rights reserved.</p>
+          <p>&copy; 2025 ShopHub. Hak cipta dilindungi.</p>
         </div>
       </div>
     </motion.footer>

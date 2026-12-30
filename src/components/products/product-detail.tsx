@@ -7,8 +7,9 @@ import { Separator } from "@/components/ui/separator";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { ProductGallery } from "@/components/products/product-gallery";
 import Link from "next/link";
+import { categoryLabel, infoLabel } from "@/lib/labels";
 import type { Product, ProductDetail as Detail } from "@/types";
-import { cn, capitalize, formatPrice, productPath } from "@/lib/utils";
+import { cn, formatDate, formatPrice, productPath } from "@/lib/utils";
 
 interface ProductDetailProps {
   product: Detail;
@@ -19,14 +20,21 @@ interface ProductDetailProps {
 }
 
 export function ProductDetail({ product, related, role, wished, reviewed }: ProductDetailProps) {
+  const soldOut = product.stock < product.minimumOrderQuantity;
+  const stockLabel = soldOut
+    ? "Stok habis"
+    : product.availabilityStatus === "Low Stock"
+      ? "Stok menipis"
+      : "Stok tersedia";
+
 
   return (
     <div className="container mx-auto px-4 py-8 md:py-12 md:px-6 max-w-7xl">
       {/* Breadcrumb */}
       <nav className="flex items-center gap-2 text-sm text-muted-foreground mb-8">
-        <Link href="/" className="hover:text-foreground transition-colors">Home</Link>
+        <Link href="/" className="hover:text-foreground transition-colors">Beranda</Link>
         <span>/</span>
-        <Link href="/products" className="hover:text-foreground transition-colors">Products</Link>
+        <Link href="/products" className="hover:text-foreground transition-colors">Produk</Link>
         <span>/</span>
         <span className="text-foreground font-medium truncate max-w-[200px]">{product.title}</span>
       </nav>
@@ -44,13 +52,13 @@ export function ProductDetail({ product, related, role, wished, reviewed }: Prod
           <div>
             <div className="flex items-center gap-2 mb-2">
               <Badge variant="secondary" className="text-xs">
-                {capitalize(product.category.replace("-", " "))}
+                {categoryLabel(product.category)}
               </Badge>
               <Badge
-                variant={product.availabilityStatus === "In Stock" ? "outline" : "destructive"}
+                variant={stockLabel === "Stok tersedia" ? "outline" : "destructive"}
                 className="text-xs"
               >
-                {product.availabilityStatus}
+                {stockLabel}
               </Badge>
             </div>
             <h1 className="text-2xl md:text-3xl font-bold leading-tight">{product.title}</h1>
@@ -78,7 +86,7 @@ export function ProductDetail({ product, related, role, wished, reviewed }: Prod
               ))}
             </div>
             <span className="text-sm font-medium">{product.rating.toFixed(2)}</span>
-            <span className="text-sm text-muted-foreground">({product.reviews.length} reviews)</span>
+            <span className="text-sm text-muted-foreground">({product.reviews.length} ulasan)</span>
           </div>
 
           <Separator />
@@ -90,7 +98,7 @@ export function ProductDetail({ product, related, role, wished, reviewed }: Prod
                 <span className="text-3xl font-bold text-primary">{formatPrice(product.finalPrice)}</span>
                 <span className="text-xl text-muted-foreground line-through">{formatPrice(product.price)}</span>
                 <Badge variant="destructive" className="text-sm px-3 py-0.5">
-                  Save {formatPrice(product.price - product.finalPrice)}
+                  Hemat {formatPrice(product.price - product.finalPrice)}
                 </Badge>
               </>
             ) : (
@@ -104,10 +112,10 @@ export function ProductDetail({ product, related, role, wished, reviewed }: Prod
           {/* Features */}
           <div className="grid grid-cols-2 gap-3">
             {[
-              { icon: Truck, label: "Shipping", value: product.shippingInformation },
-              { icon: ShieldCheck, label: "Warranty", value: product.warrantyInformation },
-              { icon: Package, label: "Stock", value: `${product.stock} units` },
-              { icon: Clock, label: "Min Order", value: `${product.minimumOrderQuantity} pcs` },
+              { icon: Truck, label: "Pengiriman", value: infoLabel(product.shippingInformation) },
+              { icon: ShieldCheck, label: "Garansi", value: infoLabel(product.warrantyInformation) },
+              { icon: Package, label: "Stok", value: `${product.stock} buah` },
+              { icon: Clock, label: "Minimal Pembelian", value: `${product.minimumOrderQuantity} buah` },
             ].map(({ icon: Icon, label, value }) => (
               <div key={label} className="flex items-start gap-2 rounded-lg border p-3">
                 <Icon className="h-4 w-4 mt-0.5 text-primary shrink-0" />
@@ -122,7 +130,7 @@ export function ProductDetail({ product, related, role, wished, reviewed }: Prod
           <PurchasePanel product={product} wished={wished} />
 
           <p className="text-xs text-muted-foreground text-center">
-            {product.returnPolicy}
+            {product.returnPolicy && infoLabel(product.returnPolicy)}
           </p>
 
           {/* Tags */}
@@ -140,7 +148,7 @@ export function ProductDetail({ product, related, role, wished, reviewed }: Prod
 
       {/* Reviews Section */}
       <section className="mt-16">
-        <h2 className="text-2xl font-bold mb-8">Customer Reviews ({product.reviews.length})</h2>
+        <h2 className="text-2xl font-bold mb-8">Ulasan Pelanggan ({product.reviews.length})</h2>
         <div className="grid gap-4 md:grid-cols-2">
           {product.reviews.map((review, i) => (
             <div key={i} className="rounded-xl border p-5 space-y-3">
@@ -156,11 +164,7 @@ export function ProductDetail({ product, related, role, wished, reviewed }: Prod
                 <div>
                   <p className="font-semibold text-sm">{review.reviewerName}</p>
                   <p className="text-xs text-muted-foreground">
-                    {new Date(review.date).toLocaleDateString("en-US", {
-                      year: "numeric",
-                      month: "long",
-                      day: "numeric",
-                    })}
+                    {formatDate(review.date)}
                   </p>
                 </div>
                 <div className="ml-auto flex items-center gap-0.5">
@@ -211,7 +215,7 @@ export function ProductDetail({ product, related, role, wished, reviewed }: Prod
 
       {related.length > 0 && (
         <section className="mt-16">
-          <h2 className="text-2xl font-bold mb-6">Related Products</h2>
+          <h2 className="text-2xl font-bold mb-6">Produk Terkait</h2>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             {related.map((item) => (
               <ProductCard key={item.id} product={item} />

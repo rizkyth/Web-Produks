@@ -21,7 +21,7 @@ const loadProduct = cache((slug: string) =>
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const product = await loadProduct((await params).slug);
-  if (!product) return { title: "Product" };
+  if (!product) return { title: "Produk tidak ditemukan" };
   return { title: product.title, description: product.description.slice(0, 150) };
 }
 

@@ -7,14 +7,13 @@ const MESSAGE_LIMIT = 200;
 
 export async function listAdminProducts() {
   const rows = await getDb().product.findMany({
-    include: { category: { select: { slug: true, name: true } } },
+    include: { category: { select: { slug: true } } },
     orderBy: { id: "desc" },
   });
   return rows.map((row) => ({
     id: row.id,
     title: row.title,
     category: row.category.slug,
-    categoryName: row.category.name,
     brand: row.brand ?? "",
     description: row.description,
     price: row.price.toNumber(),

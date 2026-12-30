@@ -5,6 +5,7 @@ import { useState } from "react";
 import { AdminTable } from "@/components/admin/admin-table";
 import { ProductForm } from "@/components/admin/product-form";
 import { Button } from "@/components/ui/button";
+import { categoryLabel } from "@/lib/labels";
 import type { AdminProduct } from "@/lib/server/admin";
 import { formatPrice } from "@/lib/utils";
 import type { Category } from "@/types";
@@ -42,11 +43,11 @@ export function ProductsAdmin({
       <AdminTable
         rows={products}
         columns={["Produk", "Kategori", "Harga", "Stok", "Status", "Aksi"]}
-        text={(p) => `${p.title} ${p.categoryName} ${p.brand} ${p.isActive ? "aktif" : "nonaktif"}`}
+        text={(p) => `${p.title} ${categoryLabel(p.category)} ${p.brand} ${p.isActive ? "aktif" : "nonaktif"}`}
         render={(p) => (
           <>
             <td className="min-w-48 font-medium">{p.title}</td>
-            <td className="whitespace-nowrap">{p.categoryName}</td>
+            <td className="whitespace-nowrap">{categoryLabel(p.category)}</td>
             <td className="tabular-nums">{formatPrice(p.price)}</td>
             <td className="tabular-nums">{p.stock}</td>
             <td>{p.isActive ? "Aktif" : <span className="text-muted-foreground">Nonaktif</span>}</td>
