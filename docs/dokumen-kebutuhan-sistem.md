@@ -5,7 +5,7 @@
 | **Proyek** | ShopHub (Web-Produks) |
 | **Tahap** | Tahap 1, Perencanaan dan Analisis Kebutuhan |
 | **Tanggal** | 30 Desember 2026 |
-| **Dokumen terkait** | [Perancangan database dan backend](perancangan-database-dan-backend.md), [ERD](erd-shophub.drawio), [UML](uml-shophub.drawio), [Wireframe](wireframe-shophub.drawio) |
+| **Dokumen terkait** | [Perancangan database dan backend](perancangan-database-dan-backend.md), [ERD](erd-shophub.drawio), [UML](uml-shophub.drawio), [Wireframe](wireframe-shophub.drawio), [Rancangan visual](rancangan-visual.md) |
 
 ## 1. Latar belakang dan masalah
 
@@ -154,7 +154,7 @@ gantt
 | Tahap | Kemajuan |
 |---|---|
 | 1 | Dokumen kebutuhan selesai disusun dan menunggu persetujuan |
-| 2 | Arsitektur, ERD, UML, dan wireframe selesai; rancangan visual UI/UX dan prototype belum |
+| 2 | Arsitektur, ERD, UML, wireframe, dan rancangan visual selesai; prototype belum |
 | 3 | Frontend katalog sudah ada; database, backend, dan fitur belanja belum |
 | 4 | Versi katalog sudah online di Vercel; konfigurasi database, evaluasi, monitoring, dan backup belum |
 
