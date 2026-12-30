@@ -64,7 +64,7 @@ export function ProductDetail({ product }: { product: Product }) {
                   className={cn(
                     "h-5 w-5",
                     i < Math.round(product.rating)
-                      ? "fill-amber-400 text-amber-400"
+                      ? "fill-current text-[#d97706] dark:text-amber-400"
                       : "fill-muted text-muted-foreground"
                   )}
                 />
@@ -171,7 +171,7 @@ export function ProductDetail({ product }: { product: Product }) {
                       className={cn(
                         "h-4 w-4",
                         j < review.rating
-                          ? "fill-amber-400 text-amber-400"
+                          ? "fill-current text-[#d97706] dark:text-amber-400"
                           : "fill-muted text-muted-foreground"
                       )}
                     />

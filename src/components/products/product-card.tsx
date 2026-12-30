@@ -79,7 +79,7 @@ export function ProductCard({ product }: { product: Product }) {
                   className={cn(
                     "h-4 w-4",
                     i < Math.round(product.rating)
-                      ? "fill-amber-400 text-amber-400"
+                      ? "fill-current text-[#d97706] dark:text-amber-400"
                       : "fill-muted text-muted-foreground"
                   )}
                 />

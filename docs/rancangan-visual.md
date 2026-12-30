@@ -7,7 +7,7 @@
 | **Tanggal** | 30 Desember 2026 |
 | **Dokumen terkait** | [Dokumen kebutuhan sistem](dokumen-kebutuhan-sistem.md), [Wireframe](wireframe-shophub.drawio) |
 
-Dokumen ini mencatat gaya yang sudah ada di kode dan melengkapinya untuk halaman baru. Setiap bagian menandai mana yang **sudah ada** dan mana yang **usulan**. Usulan belum diterapkan di aplikasi.
+Dokumen ini mencatat gaya yang sudah ada di kode dan melengkapinya untuk halaman baru. Setiap bagian menandai mana yang **sudah ada** dan mana yang **usulan**. Usulan belum diterapkan di aplikasi, kecuali jika disebutkan.
 
 ## 1. Prinsip
 
@@ -22,7 +22,7 @@ Dokumen ini mencatat gaya yang sudah ada di kode dan melengkapinya untuk halaman
 
 ### 2.1 Warna dasar (sudah ada)
 
-Didefinisikan di `src/app/globals.css`. Nilai hex adalah hasil konversi dari `oklch` yang tampil di browser. Warna `border` dan `input` mode gelap memakai transparansi, sehingga hex-nya berlaku di atas `background`.
+Didefinisikan di `src/app/globals.css`. Nilai hex adalah hasil konversi dari `oklch` yang tampil di browser. Warna `border` mode gelap memakai transparansi, sehingga hex-nya berlaku di atas `background`.
 
 | Token | Mode terang | Mode gelap | Kegunaan |
 |---|---|---|---|
@@ -32,17 +32,17 @@ Didefinisikan di `src/app/globals.css`. Nilai hex adalah hasil konversi dari `ok
 | `primary` | `#171717` | `#e5e5e5` | Tombol utama dan harga |
 | `primary-foreground` | `#fafafa` | `#171717` | Teks di atas `primary` |
 | `secondary`, `muted`, `accent` | `#f5f5f5` | `#262626` | Latar lembut dan hover |
-| `muted-foreground` | `#737373` | `#a1a1a1` | Teks pendukung |
+| `muted-foreground` | `#666666` | `#a1a1a1` | Teks pendukung |
 | `border` | `#e5e5e5` | `#222323` | Garis pemisah |
-| `input` | `#e5e5e5` | `#2f2f2f` | Garis kolom isian |
-| `ring` | `#a1a1a1` | `#737373` | Penanda fokus |
-| `destructive` | `#e7000b` | `#ff6467` | Kesalahan, hapus, dan diskon |
+| `input` | `#8a8a8a` | `#737373` | Garis kolom isian |
+| `ring` | `#737373` | `#737373` | Penanda fokus |
+| `destructive` | `#e7000b` | `#ff6467` | Kesalahan dan hapus |
 
-Bintang rating memakai kuning `#fbbf24` (`amber-400`).
+Bintang rating memakai `#d97706` di mode terang dan `#ffb900` (`amber-400`) di mode gelap.
 
 ### 2.2 Warna status (usulan)
 
-Dipakai untuk status pesanan, stok, dan pesan kontak.
+Dipakai untuk status pesanan, stok, dan pesan kontak. Warna **Bahaya sudah dipakai** di badge diskon dan stok; warna lainnya masih usulan.
 
 | Arti | Teks / latar terang | Kontras | Teks / latar gelap | Kontras | Dipakai untuk |
 |---|---|---|---|---|---|
@@ -56,28 +56,25 @@ Dipakai untuk status pesanan, stok, dan pesan kontak.
 
 Target: minimal 4,5 : 1 untuk teks biasa, dan 3 : 1 untuk ikon, garis kolom isian, serta penanda fokus (WCAG 2.1 tingkat AA).
 
-| Pasangan warna | Terang | Gelap | Hasil |
-|---|---|---|---|
-| Teks utama di `background` | 19,80 | 18,97 | Memenuhi |
-| Teks tombol utama | 17,18 | 14,23 | Memenuhi |
-| Teks pendukung di `background` | 4,74 | 7,66 | Memenuhi |
-| Teks pendukung di `muted` | **4,35** | 5,86 | Kurang di mode terang |
-| Badge diskon | **4,01** | 4,66 | Kurang di mode terang |
-| Garis kolom isian | **1,26** | **1,48** | Kurang di kedua mode |
-| Penanda fokus | **2,58** | 4,18 | Kurang di mode terang |
-| Bintang rating | **1,67** | 11,86 | Kurang di mode terang; angka rating selalu ditampilkan |
+Semua pasangan berikut sudah memenuhi target. Kontras diuji di browser pada halaman Beranda, Katalog, Detail Produk, Kontak, dan Tentang, pada 30 Desember 2026.
 
-Usulan perbaikan untuk mode terang:
+| Pasangan warna | Terang, sebelum | Terang, sekarang | Gelap, sebelum | Gelap, sekarang |
+|---|---|---|---|---|
+| Teks utama di `background` | 19,80 | 19,80 | 18,97 | 18,97 |
+| Teks tombol utama | 17,18 | 17,18 | 14,23 | 14,23 |
+| Teks pendukung di `background` | 4,74 | 5,74 | 7,66 | 7,66 |
+| Teks pendukung di `muted` | **4,35** | 5,27 | 5,86 | 5,86 |
+| Badge diskon | **4,01** | 5,30 | **3,90** | 5,27 |
+| Garis kolom isian | **1,26** | 3,45 | **1,48** | 4,18 |
+| Penanda fokus | **2,58** | 4,74 | 4,18 | 4,18 |
+| Bintang rating di kartu | **1,67** | 3,19 | 10,41 | 10,41 |
+| Pesan kesalahan di katalog | **4,36** | 5,92 | 6,57 | 6,57 |
 
-| Bagian | Sekarang | Usulan | Kontras baru |
-|---|---|---|---|
-| `muted-foreground` | `#737373` | `#666666` | 5,26 di `muted` |
-| `input` | `#e5e5e5` | `#8a8a8a` | 3,45 |
-| `ring` | `#a1a1a1` | `#737373` | 4,74 |
-| Badge diskon | `#e7000b` di latar merah transparan | Warna status Bahaya | 5,29 |
-| Bintang rating | `#fbbf24` | `#d97706` | 3,18 |
+Angka tebal tidak memenuhi target. Perubahan yang diterapkan:
 
-Untuk mode gelap, `input` diusulkan menjadi `#737373` (kontras 4,17).
+- `muted-foreground`, `input`, dan `ring` diganti di `src/app/globals.css`. Garis fokus pada tautan tidak lagi transparan.
+- Badge diskon memakai warna status Bahaya dengan latar solid, sehingga kontrasnya tetap sama di atas foto.
+- Banner "New Arrivals" di beranda memakai latar abu-abu muda. Sebelumnya warna latarnya sama dengan warna teksnya. Kontras teksnya sekarang minimal 4,56.
 
 ## 3. Huruf
 

@@ -235,7 +235,7 @@ function ProductsCatalog({
       {/* States */}
       {error && (
         <div className="rounded-xl border border-destructive/40 bg-destructive/5 p-6 text-center mb-8 space-y-4">
-          <p className="text-destructive">{error}</p>
+          <p className="text-[#b91c1c] dark:text-destructive">{error}</p>
           <Button
             type="button"
             variant="outline"

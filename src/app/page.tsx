@@ -324,7 +324,7 @@ export default async function HomePage() {
               </MotionCard>
             </div>
 
-            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-muted-foreground to-muted">
+            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-border to-muted">
               <div className="h-full p-8 md:p-12 flex flex-col justify-center">
                 <MotionCard variant="fade-left" delay={0}>
                   <h3 className="text-2xl md:text-3xl font-bold mb-3">
