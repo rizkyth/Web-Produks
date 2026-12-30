@@ -11,7 +11,8 @@ export async function fetchProducts(
   if (params.category) searchParams.set("category", params.category);
   if (params.search) searchParams.set("q", params.search);
 
-  const url = `${BASE_URL}/products?${searchParams.toString()}`;
+  const path = params.search ? "/products/search" : "/products";
+  const url = `${BASE_URL}${path}?${searchParams.toString()}`;
   const res = await fetch(url, { cache: "force-cache", next: { revalidate: 3600 } });
   if (!res.ok) throw new Error("Failed to fetch products");
   return res.json();

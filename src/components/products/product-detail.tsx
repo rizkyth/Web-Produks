@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { ProductGallery } from "@/components/products/product-gallery";
 import Link from "next/link";
 import type { Product } from "@/types";
 import { cn, capitalize, getDiscountedPrice } from "@/lib/utils";
@@ -11,19 +12,6 @@ import { cn, capitalize, getDiscountedPrice } from "@/lib/utils";
 export function ProductDetail({ product }: { product: Product }) {
   const discountedPrice = getDiscountedPrice(product.price, product.discountPercentage);
   const savings = product.price - discountedPrice;
-  const initials = product.brand
-    .split(" ")
-    .map((w) => w[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-
-  const statusColor =
-    product.availabilityStatus === "In Stock"
-      ? "text-green-600 dark:text-green-400"
-      : product.availabilityStatus === "Low Stock"
-        ? "text-amber-600 dark:text-amber-400"
-        : "text-red-600 dark:text-red-400";
 
   return (
     <div className="container mx-auto px-4 py-8 md:py-12 md:px-6 max-w-7xl">
@@ -38,40 +26,11 @@ export function ProductDetail({ product }: { product: Product }) {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
         {/* Image gallery */}
-        <div className="space-y-4">
-          <div className="relative aspect-square overflow-hidden rounded-xl border bg-muted">
-            <Image
-              src={product.images[0]}
-              alt={product.title}
-              fill
-              className="object-contain p-4"
-              sizes="(max-width: 768px) 100vw, 50vw"
-            />
-          </div>
-          {product.images.length > 1 && (
-            <div className="flex gap-3 overflow-x-auto pb-2">
-              {product.images.map((img, i) => (
-                <button
-                  key={i}
-                  className={cn(
-                    "relative w-20 h-20 shrink-0 overflow-hidden rounded-lg border-2 transition-all",
-                    i === 0
-                      ? "border-primary"
-                      : "border-transparent hover:border-accent"
-                  )}
-                >
-                  <Image
-                    src={img}
-                    alt={`${product.title} view ${i + 1}`}
-                    fill
-                    className="object-contain p-1"
-                    sizes="80px"
-                  />
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+        <ProductGallery
+          key={product.id}
+          images={product.images.length > 0 ? product.images : [product.thumbnail]}
+          title={product.title}
+        />
 
         {/* Product info */}
         <div className="space-y-6">
@@ -88,7 +47,9 @@ export function ProductDetail({ product }: { product: Product }) {
               </Badge>
             </div>
             <h1 className="text-2xl md:text-3xl font-bold leading-tight">{product.title}</h1>
-            <p className="text-sm text-muted-foreground mt-2">Brand: <span className="font-medium text-foreground">{product.brand}</span></p>
+            {product.brand && (
+              <p className="text-sm text-muted-foreground mt-2">Brand: <span className="font-medium text-foreground">{product.brand}</span></p>
+            )}
             <p className="text-sm text-muted-foreground">SKU: <code className="bg-muted px-1.5 py-0.5 rounded text-xs font-mono">{product.sku}</code></p>
           </div>
 
@@ -217,7 +178,7 @@ export function ProductDetail({ product }: { product: Product }) {
                   ))}
                 </div>
               </div>
-              <p className="text-sm text-muted-foreground leading-relaxed">"{review.comment}"</p>
+              <p className="text-sm text-muted-foreground leading-relaxed">&ldquo;{review.comment}&rdquo;</p>
             </div>
           ))}
         </div>

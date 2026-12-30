@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Search, Loader2, SlidersHorizontal, X, ChevronDown } from "lucide-react";
@@ -13,90 +13,128 @@ import type { Product } from "@/types";
 
 const PAGE_SIZE = 12;
 
+const API_URL = "https://dummyjson.com/products";
+
+interface ProductsResult {
+  key: string;
+  products: Product[];
+  total: number;
+  error: string | null;
+}
+
+async function fetchPage(
+  query: string,
+  category: string,
+  skip: number
+): Promise<{ products: Product[]; total: number }> {
+  const params = new URLSearchParams({
+    limit: String(PAGE_SIZE),
+    skip: String(skip),
+  });
+  let url = API_URL;
+  if (query) {
+    url = `${API_URL}/search`;
+    params.set("q", query);
+    // The API cannot search within a category, so fetch every match and filter here.
+    if (category !== "all") params.set("limit", "0");
+  } else if (category !== "all") {
+    url = `${API_URL}/category/${encodeURIComponent(category)}`;
+  }
+
+  const res = await fetch(`${url}?${params.toString()}`);
+  if (!res.ok) throw new Error("Failed to load");
+  const data: { products: Product[]; total: number } = await res.json();
+
+  if (query && category !== "all") {
+    const products = data.products.filter((p) => p.category === category);
+    return { products, total: products.length };
+  }
+  return { products: data.products, total: data.total };
+}
+
 export function ProductsClient() {
   const searchParams = useSearchParams();
-  const initialQuery = searchParams.get("q") ?? "";
-  const initialCategory = searchParams.get("category") ?? "all";
+  // Remount when the URL changes so the search and category always match it.
+  return (
+    <ProductsCatalog
+      key={searchParams.toString()}
+      initialQuery={searchParams.get("q") ?? ""}
+      initialCategory={searchParams.get("category") ?? "all"}
+    />
+  );
+}
 
-  const [products, setProducts] = useState<Product[]>([]);
-  const [total, setTotal] = useState(0);
-  const [skip, setSkip] = useState(0);
-  const [loading, setLoading] = useState(true);
+function ProductsCatalog({
+  initialQuery,
+  initialCategory,
+}: {
+  initialQuery: string;
+  initialCategory: string;
+}) {
+  const [result, setResult] = useState<ProductsResult | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState(initialQuery);
-  const [debouncedQuery, setDebouncedQuery] = useState(initialQuery);
+  const [debouncedQuery, setDebouncedQuery] = useState(initialQuery.trim());
   const [category, setCategory] = useState(initialCategory);
   const [showFilters, setShowFilters] = useState(false);
 
   // Debounce search
   useEffect(() => {
-    const t = setTimeout(() => setDebouncedQuery(query), 400);
+    const t = setTimeout(() => setDebouncedQuery(query.trim()), 400);
     return () => clearTimeout(t);
   }, [query]);
 
-  const buildUrl = useCallback(
-    (currentSkip: number) => {
-      const params = new URLSearchParams();
-      params.set("limit", String(PAGE_SIZE));
-      params.set("skip", String(currentSkip));
-      if (debouncedQuery) params.set("q", debouncedQuery);
+  // A result only counts if it belongs to the current filters; otherwise we are loading.
+  const requestKey = JSON.stringify([debouncedQuery, category]);
+  const current = result?.key === requestKey ? result : null;
+  const loading = current === null;
+  const products = current?.products ?? [];
+  const total = current?.total ?? 0;
+  const error = current?.error ?? null;
 
-      let base = "https://dummyjson.com/products";
-      if (category !== "all") {
-        base = `https://dummyjson.com/products/category/${category}`;
-      }
-      return `${base}?${params.toString()}`;
-    },
-    [debouncedQuery, category]
-  );
-
-  // Reset & fetch when filters change
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setError(null);
-    setSkip(0);
 
-    fetch(buildUrl(0))
-      .then((res) => {
-        if (!res.ok) throw new Error("Failed to load");
-        return res.json();
-      })
+    fetchPage(debouncedQuery, category, 0)
       .then((data) => {
-        if (cancelled) return;
-        setProducts(data.products);
-        setTotal(data.total);
-        setSkip(data.products.length);
+        if (!cancelled) setResult({ key: requestKey, ...data, error: null });
       })
       .catch(() => {
-        if (!cancelled) setError("Gagal memuat produk. Periksa koneksi internet.");
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (cancelled) return;
+        setResult({
+          key: requestKey,
+          products: [],
+          total: 0,
+          error: "Gagal memuat produk. Periksa koneksi internet.",
+        });
       });
 
     return () => {
       cancelled = true;
     };
-  }, [buildUrl]);
+  }, [debouncedQuery, category, requestKey]);
 
   const loadMore = async () => {
     if (loadingMore) return;
     setLoadingMore(true);
+    // Ignore the response if the filters changed while it was loading.
+    const update = (change: (prev: ProductsResult) => ProductsResult) =>
+      setResult((prev) => (prev?.key === requestKey ? change(prev) : prev));
     try {
-      const res = await fetch(buildUrl(skip));
-      const data = await res.json();
-      setProducts((prev) => [...prev, ...data.products]);
-      setSkip((prev) => prev + data.products.length);
+      const data = await fetchPage(debouncedQuery, category, products.length);
+      update((prev) => ({
+        ...prev,
+        products: [...prev.products, ...data.products],
+        error: null,
+      }));
     } catch {
-      setError("Gagal memuat produk tambahan.");
+      update((prev) => ({ ...prev, error: "Gagal memuat produk tambahan." }));
     } finally {
       setLoadingMore(false);
     }
   };
 
-  const hasMore = skip < total && products.length > 0;
+  const hasMore = products.length > 0 && products.length < total;
 
   const handleCategory = (cat: string) => {
     setCategory(cat);

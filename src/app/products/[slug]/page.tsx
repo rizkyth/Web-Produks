@@ -32,10 +32,8 @@ export default async function ProductDetailPage({ params }: Props) {
 
   if (isNaN(id)) notFound();
 
-  try {
-    const product = await fetchProductById(id);
-    return <ProductDetail product={product} />;
-  } catch {
-    notFound();
-  }
+  const product = await fetchProductById(id).catch(() => null);
+  if (!product) notFound();
+
+  return <ProductDetail product={product} />;
 }

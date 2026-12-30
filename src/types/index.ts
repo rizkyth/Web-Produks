@@ -8,7 +8,7 @@ export interface Product {
   rating: number;
   stock: number;
   tags: string[];
-  brand: string;
+  brand?: string; // missing for many products (e.g. groceries)
   sku: string;
   weight: number;
   dimensions: { width: number; height: number; depth: number };

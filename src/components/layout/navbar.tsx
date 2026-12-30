@@ -22,11 +22,9 @@ export function Navbar() {
     { href: "/contact", label: "Contact" },
   ];
 
+  // The form submits natively to /products?q=…; only block empty searches.
   const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (searchQuery.trim()) {
-      window.location.href = `/products?q=${encodeURIComponent(searchQuery.trim())}`;
-    }
+    if (!searchQuery.trim()) e.preventDefault();
   };
 
   return (
@@ -79,11 +77,12 @@ export function Navbar() {
             {/* Right side actions */}
             <div className="flex items-center gap-2">
               {/* Search bar desktop */}
-              <form onSubmit={handleSearch} className="hidden sm:flex items-center gap-2">
+              <form action="/products" onSubmit={handleSearch} className="hidden sm:flex items-center gap-2">
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input
                     type="search"
+                    name="q"
                     placeholder="Search products…"
                     className="w-52 h-9 pl-9 rounded-lg text-sm"
                     value={searchQuery}
@@ -144,11 +143,12 @@ export function Navbar() {
             className="md:hidden overflow-hidden border-t bg-background"
           >
             <div className="px-4 py-4 space-y-2">
-              <form onSubmit={handleSearch} className="mb-3 sm:hidden">
+              <form action="/products" onSubmit={handleSearch} className="mb-3 sm:hidden">
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input
                     type="search"
+                    name="q"
                     placeholder="Search products…"
                     className="w-full h-10 pl-9 rounded-lg text-sm"
                     value={searchQuery}
