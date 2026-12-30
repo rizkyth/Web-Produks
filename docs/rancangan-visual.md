@@ -5,7 +5,7 @@
 | **Proyek** | ShopHub (Web-Produks) |
 | **Tahap** | Tahap 2, Perancangan Sistem (UI/UX) |
 | **Tanggal** | 30 Desember 2026 |
-| **Dokumen terkait** | [Dokumen kebutuhan sistem](dokumen-kebutuhan-sistem.md), [Wireframe](wireframe-shophub.drawio) |
+| **Dokumen terkait** | [Dokumen kebutuhan sistem](dokumen-kebutuhan-sistem.md), [Wireframe](wireframe-shophub.drawio), [Prototype](prototype-shophub.html) |
 
 Dokumen ini mencatat gaya yang sudah ada di kode dan melengkapinya untuk halaman baru. Setiap bagian menandai mana yang **sudah ada** dan mana yang **usulan**. Usulan belum diterapkan di aplikasi, kecuali jika disebutkan.
 
