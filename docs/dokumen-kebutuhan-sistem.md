@@ -66,9 +66,9 @@ Status menggambarkan aplikasi per 30 Desember 2026. **Sebagian** berarti fungsin
 | KF-01 | Sistem menampilkan daftar produk secara bertahap | Pengunjung | Wajib | Sebagian |
 | KF-02 | Sistem menyediakan pencarian dan filter kategori yang dapat dipakai bersamaan | Pengunjung | Wajib | Sebagian |
 | KF-03 | Sistem menampilkan detail, galeri foto, harga diskon, stok, dan ulasan produk | Pengunjung | Wajib | Sebagian |
-| KF-04 | Pengunjung dapat mengirim pesan kontak yang tersimpan di database | Pengunjung | Wajib | Belum |
-| KF-05 | Pengunjung dapat mendaftar akun | Pengunjung | Wajib | Belum |
-| KF-06 | Pengguna dapat masuk dan keluar | Pelanggan, Admin | Wajib | Belum |
+| KF-04 | Pengunjung dapat mengirim pesan kontak yang tersimpan di database | Pengunjung | Wajib | Sebagian; diuji di database lokal |
+| KF-05 | Pengunjung dapat mendaftar akun | Pengunjung | Wajib | Sebagian; diuji di database lokal |
+| KF-06 | Pengguna dapat masuk dan keluar | Pelanggan, Admin | Wajib | Sebagian; diuji di database lokal |
 | KF-07 | Pelanggan dapat menambah, mengubah jumlah, dan menghapus produk di keranjang | Pelanggan | Wajib | Belum |
 | KF-08 | Pelanggan dapat menyimpan dan menghapus produk favorit | Pelanggan | Tambahan | Belum |
 | KF-09 | Pelanggan dapat melakukan checkout dengan data penerima | Pelanggan | Wajib | Belum |
@@ -86,7 +86,7 @@ Angka di bawah adalah target, bukan hasil pengukuran.
 | Kode | Aspek | Kebutuhan | Cara memeriksa |
 |---|---|---|---|
 | KNF-01 | Kinerja | Halaman utama dan katalog menampilkan konten utama dalam 3 detik | Lighthouse pada situs yang sudah online |
-| KNF-02 | Keamanan | Password tidak disimpan di tabel aplikasi | Pemeriksaan isi database |
+| KNF-02 | Keamanan | Password hanya disimpan sebagai hash, tidak dalam bentuk asli | Pemeriksaan isi database |
 | KNF-03 | Keamanan | Hak akses diperiksa di server; pelanggan tidak dapat membuka pesanan orang lain atau halaman admin | Uji akses dengan akun berbeda |
 | KNF-04 | Keamanan | Semua input divalidasi di server, dan kiriman form kontak dibatasi | Uji input tidak valid dan kiriman berulang |
 | KNF-05 | Keandalan | Checkout yang gagal tidak menyisakan pesanan atau perubahan stok | Uji checkout dengan stok tidak cukup |
@@ -102,8 +102,8 @@ Angka di bawah adalah target, bukan hasil pengukuran.
 |---|---|
 | Frontend | Next.js 16, React 19, TypeScript, Tailwind CSS 4 |
 | Backend | Next.js Route Handlers |
-| Database | PostgreSQL di Supabase, diakses lewat Prisma |
-| Login | Supabase Auth |
+| Database | PostgreSQL di Neon, diakses lewat Prisma |
+| Login | Dibuat di aplikasi: hash scrypt dan cookie sesi |
 | Hosting | Vercel |
 | Data awal | Diimpor satu kali dari DummyJSON, sekitar 194 produk |
 | Perangkat pengguna | Browser modern dan koneksi internet |
@@ -155,7 +155,7 @@ gantt
 |---|---|
 | 1 | Dokumen kebutuhan selesai disusun dan menunggu persetujuan |
 | 2 | Selesai: arsitektur, ERD, UML, rancangan visual, wireframe, dan prototype |
-| 3 | Frontend katalog, skema database, dan skrip impor sudah ada; database Supabase, backend, dan fitur belanja belum |
+| 3 | Frontend katalog, skema database, skrip impor, login, serta API produk dan kontak sudah ada; database Neon, katalog dari database, dan fitur belanja belum |
 | 4 | Versi katalog sudah online di Vercel; konfigurasi database, evaluasi, monitoring, dan backup belum |
 
 ## 9. Risiko

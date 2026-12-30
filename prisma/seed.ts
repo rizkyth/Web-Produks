@@ -1,7 +1,9 @@
-import "dotenv/config";
+import { config } from "dotenv";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
 import type { ApiResponse, Category } from "../src/types";
+
+config({ path: [".env.local", ".env"], quiet: true });
 
 // Mengisi data awal dari DummyJSON satu kali, ke database yang masih kosong.
 
@@ -12,8 +14,8 @@ async function getJson<T>(url: string): Promise<T> {
 }
 
 async function main() {
-  const connectionString = process.env.DIRECT_URL;
-  if (!connectionString) throw new Error("DIRECT_URL belum diisi di file .env");
+  const connectionString = process.env.DATABASE_URL_UNPOOLED;
+  if (!connectionString) throw new Error("DATABASE_URL_UNPOOLED belum diisi di file .env.local");
   const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
 
   try {

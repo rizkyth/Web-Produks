@@ -29,3 +29,8 @@ export function capitalize(text: string): string {
 export function getDiscountedPrice(price: number, discountPercentage: number): number {
   return price * (1 - discountPercentage / 100);
 }
+
+/** Hanya mengizinkan alamat di situs ini, agar tautan login tidak bisa mengarah ke situs lain. */
+export function safeNextPath(next: string | null | undefined): string {
+  return next && /^\/(?![/\\])[^\s\\]*$/.test(next) ? next : "/";
+}

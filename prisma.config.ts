@@ -1,5 +1,8 @@
-import "dotenv/config";
+import { config } from "dotenv";
 import { defineConfig } from "prisma/config";
+
+// Sama seperti Next.js, .env.local didahulukan.
+config({ path: [".env.local", ".env"], quiet: true });
 
 export default defineConfig({
   schema: "prisma/schema.prisma",
@@ -8,7 +11,7 @@ export default defineConfig({
     seed: "tsx prisma/seed.ts",
   },
   datasource: {
-    // Migrasi butuh koneksi langsung atau session pooler (port 5432).
-    url: process.env.DIRECT_URL ?? "",
+    // Migrasi butuh koneksi langsung, bukan lewat pooler.
+    url: process.env.DATABASE_URL_UNPOOLED ?? "",
   },
 });

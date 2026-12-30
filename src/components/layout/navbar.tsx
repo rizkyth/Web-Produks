@@ -1,19 +1,41 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Moon, Sun, ShoppingCart, Search, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTheme } from "next-themes";
 
 export function Navbar() {
   const pathname = usePathname();
+  const router = useRouter();
   const { resolvedTheme, setTheme } = useTheme();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+
+  const [user, setUser] = useState<{ name: string } | null>(null);
+
+  // Dibaca ulang saat pindah halaman, karena sesi dapat berakhir.
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/auth/me", { signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : { user: null }))
+      .then((data) => setUser(data.user))
+      .catch(() => {});
+    return () => controller.abort();
+  }, [pathname]);
+
+  const handleLogout = async () => {
+    const res = await fetch("/api/auth/logout", { method: "POST" }).catch(() => null);
+    if (!res?.ok) return;
+    setUser(null);
+    setMobileOpen(false);
+    router.push("/");
+    router.refresh();
+  };
 
   const navLinks = [
     { href: "/", label: "Home" },
@@ -90,6 +112,24 @@ export function Navbar() {
                   />
                 </div>
               </form>
+
+              {/* Account */}
+              <div className="hidden md:flex items-center gap-1 text-sm font-medium">
+                {user ? (
+                  <>
+                    <span className="hidden lg:block max-w-32 truncate px-2" title={user.name}>
+                      {user.name}
+                    </span>
+                    <Button variant="ghost" onClick={handleLogout}>
+                      Keluar
+                    </Button>
+                  </>
+                ) : (
+                  <Link href="/login" className="rounded-md px-3 py-2 hover:bg-accent">
+                    Masuk
+                  </Link>
+                )}
+              </div>
 
               {/* Theme toggle */}
               <motion.div
@@ -176,6 +216,24 @@ export function Navbar() {
                   </Link>
                 </motion.div>
               ))}
+              <div className="border-t pt-2">
+                {user ? (
+                  <div className="flex items-center justify-between gap-2 px-4">
+                    <span className="truncate text-sm font-medium">{user.name}</span>
+                    <Button variant="ghost" className="h-11" onClick={handleLogout}>
+                      Keluar
+                    </Button>
+                  </div>
+                ) : (
+                  <Link
+                    href="/login"
+                    onClick={() => setMobileOpen(false)}
+                    className="block rounded-md px-4 py-3 text-sm font-medium hover:bg-accent"
+                  >
+                    Masuk
+                  </Link>
+                )}
+              </div>
             </div>
           </motion.div>
         )}

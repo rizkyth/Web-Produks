@@ -15,10 +15,23 @@ CREATE TABLE "users" (
     "id" UUID NOT NULL,
     "name" TEXT NOT NULL,
     "email" TEXT NOT NULL,
+    "password_hash" TEXT NOT NULL,
     "role" "user_role" NOT NULL DEFAULT 'customer',
+    "failed_logins" INTEGER NOT NULL DEFAULT 0,
+    "login_window_ends_at" TIMESTAMPTZ(3),
     "created_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "users_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "sessions" (
+    "token_hash" TEXT NOT NULL,
+    "user_id" UUID NOT NULL,
+    "expires_at" TIMESTAMPTZ(3) NOT NULL,
+    "created_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "sessions_pkey" PRIMARY KEY ("token_hash")
 );
 
 -- CreateTable
@@ -136,6 +149,9 @@ CREATE TABLE "contact_messages" (
 CREATE UNIQUE INDEX "users_email_key" ON "users"("email");
 
 -- CreateIndex
+CREATE INDEX "sessions_user_id_idx" ON "sessions"("user_id");
+
+-- CreateIndex
 CREATE UNIQUE INDEX "categories_slug_key" ON "categories"("slug");
 
 -- CreateIndex
@@ -170,6 +186,9 @@ CREATE INDEX "order_items_product_id_idx" ON "order_items"("product_id");
 
 -- CreateIndex
 CREATE INDEX "contact_messages_user_id_idx" ON "contact_messages"("user_id");
+
+-- AddForeignKey
+ALTER TABLE "sessions" ADD CONSTRAINT "sessions_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "products" ADD CONSTRAINT "products_category_id_fkey" FOREIGN KEY ("category_id") REFERENCES "categories"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -221,9 +240,10 @@ ALTER TABLE "order_items"
   ADD CONSTRAINT "order_items_unit_price_check" CHECK ("unit_price" >= 0),
   ADD CONSTRAINT "order_items_quantity_check" CHECK ("quantity" >= 1);
 
--- Supabase membuka tabel di schema public lewat API publiknya. RLS tanpa policy
--- menutup akses itu; server tetap bisa mengakses karena terhubung sebagai pemilik tabel.
+-- Lapisan pengaman: peran database selain pemilik tabel tidak dapat membaca data,
+-- misalnya jika Data API Neon diaktifkan. Server terhubung sebagai pemilik tabel.
 ALTER TABLE "users" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "sessions" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "categories" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "products" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "product_images" ENABLE ROW LEVEL SECURITY;

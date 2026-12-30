@@ -13,16 +13,34 @@ export default function ContactPage() {
   const [message, setMessage] = useState("");
   const [submitted, setSubmitted] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (name && email && message) {
+    if (sending) return;
+    setSending(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, email, message }),
+        signal: AbortSignal.timeout(20_000),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        setError(data?.error ?? "Pesan gagal dikirim. Silakan coba lagi.");
+        return;
+      }
       setSubmitted(true);
-      setTimeout(() => {
-        setSubmitted(false);
-        setName("");
-        setEmail("");
-        setMessage("");
-      }, 3000);
+      setName("");
+      setEmail("");
+      setMessage("");
+    } catch {
+      setError("Pesan gagal dikirim. Periksa koneksi internet lalu coba lagi.");
+    } finally {
+      setSending(false);
     }
   };
 
@@ -78,12 +96,20 @@ export default function ContactPage() {
           <Card className="border">
             <CardContent className="p-6 md:p-8">
               {submitted ? (
-                <div className="py-16 text-center space-y-4">
+                <div role="status" className="py-16 text-center space-y-4">
                   <CheckCircle2 className="h-16 w-16 text-green-500 mx-auto" />
                   <h3 className="text-xl font-semibold">Message Sent!</h3>
                   <p className="text-muted-foreground">
                     Thanks for reaching out. We&apos;ll get back to you soon.
                   </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="rounded-full"
+                    onClick={() => setSubmitted(false)}
+                  >
+                    Send Another Message
+                  </Button>
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-5">
@@ -98,6 +124,7 @@ export default function ContactPage() {
                         onChange={(e) => setName(e.target.value)}
                         placeholder="John Doe"
                         required
+                        maxLength={100}
                         className="h-11 rounded-lg"
                       />
                     </div>
@@ -126,16 +153,24 @@ export default function ContactPage() {
                       onChange={(e) => setMessage(e.target.value)}
                       placeholder="Tell us how we can help…"
                       required
+                      maxLength={2000}
                       rows={6}
                       className="rounded-lg resize-none"
                     />
                   </div>
+                  {error && (
+                    <p role="alert" className="text-sm text-[#b91c1c] dark:text-destructive">
+                      {error}
+                    </p>
+                  )}
                   <Button
                     type="submit"
+                    disabled={sending}
                     size="lg"
                     className="w-full rounded-full h-12 font-semibold"
                   >
-                    <Send className="mr-2 h-4 w-4" /> Send Message
+                    <Send className="mr-2 h-4 w-4" />{" "}
+                    {sending ? "Sending…" : "Send Message"}
                   </Button>
                 </form>
               )}

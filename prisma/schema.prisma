@@ -33,14 +33,19 @@ enum MessageStatus {
   @@map("message_status")
 }
 
-/// `id` sama dengan ID di Supabase Auth. Password tidak disimpan di sini.
 model User {
-  id        String   @id @db.Uuid
-  name      String
-  email     String   @unique
-  role      UserRole @default(customer)
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  id                String    @id @default(uuid()) @db.Uuid
+  name              String
+  email             String    @unique
+  /// Hash scrypt, bukan password asli.
+  passwordHash      String    @map("password_hash")
+  role              UserRole  @default(customer)
+  /// Percobaan masuk yang gagal sampai `loginWindowEndsAt`.
+  failedLogins      Int       @default(0) @map("failed_logins")
+  loginWindowEndsAt DateTime? @map("login_window_ends_at") @db.Timestamptz(3)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
 
+  sessions        Session[]
   reviews         Review[]
   cartItems       CartItem[]
   wishlistItems   WishlistItem[]
@@ -48,6 +53,19 @@ model User {
   contactMessages ContactMessage[]
 
   @@map("users")
+}
+
+/// Sesi login. Cookie berisi token; database hanya menyimpan hash-nya.
+model Session {
+  tokenHash String   @id @map("token_hash")
+  userId    String   @map("user_id") @db.Uuid
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
 }
 
 model Category {

@@ -6,7 +6,7 @@
 | **Tahap** | Tahap 2, Perancangan Sistem |
 | **Tanggal** | 30 Desember 2026 |
 | **Dokumen terkait** | [Dokumen kebutuhan sistem](dokumen-kebutuhan-sistem.md), [Panduan database](panduan-database.md) |
-| **Status** | Skema database dan impor data sudah dibuat di folder `prisma`. Backend belum diimplementasikan. |
+| **Status** | Skema database, impor data, dan API untuk login, produk, kategori, baca ulasan, serta kontak sudah dibuat. API lainnya belum. |
 
 ## 1. Tujuan
 
@@ -26,6 +26,7 @@ erDiagram
   PRODUCTS ||--o{ CART_ITEMS : masuk
   PRODUCTS ||--o{ WISHLIST_ITEMS : disukai
   PRODUCTS ||--o{ ORDER_ITEMS : dibeli
+  USERS ||--o{ SESSIONS : memiliki
   USERS |o--o{ REVIEWS : menulis
   USERS ||--o{ CART_ITEMS : mengisi
   USERS ||--o{ WISHLIST_ITEMS : menyimpan
@@ -37,7 +38,16 @@ erDiagram
     uuid id PK
     string name
     string email UK
+    string password_hash
     string role
+    int failed_logins
+    timestamp login_window_ends_at "opsional"
+    timestamp created_at
+  }
+  SESSIONS {
+    string token_hash PK
+    uuid user_id FK
+    timestamp expires_at
     timestamp created_at
   }
   CATEGORIES {
@@ -123,7 +133,8 @@ Versi yang bisa diedit di draw.io: [erd-shophub.drawio](erd-shophub.drawio)
 
 | Tabel | Isi | Aturan utama |
 |---|---|---|
-| `users` | Profil pengguna | `id` sama dengan ID di layanan login. `role`: `customer` atau `admin`. Password tidak disimpan di tabel ini. |
+| `users` | Akun pengguna | `role`: `customer` atau `admin`. Hanya hash password yang disimpan. `failed_logins` dan `login_window_ends_at` membatasi percobaan masuk. |
+| `sessions` | Sesi login | Berlaku 7 hari. Token asli hanya ada di cookie; database menyimpan hash-nya. |
 | `categories` | Kategori produk | `slug` unik dan dipakai di URL. |
 | `products` | Data produk | `price` dan `stock` tidak boleh negatif. `discount_percentage` 0 sampai 100. `minimum_order_quantity` minimal 1. |
 | `product_images` | Galeri foto produk | Ditampilkan menurut `sort_order`. |
@@ -148,7 +159,7 @@ Versi yang bisa diedit di draw.io: [erd-shophub.drawio](erd-shophub.drawio)
 4. **Keranjang disimpan per pengguna di database.** Pengunjung harus login sebelum mengisi keranjang.
 5. **Uang memakai tipe `decimal`** untuk menghindari kesalahan pembulatan.
 6. **`role` dan `status` memakai tipe enum PostgreSQL**, sehingga nilai di luar daftar ditolak database.
-7. **Row Level Security aktif di semua tabel tanpa policy.** API publik Supabase tidak dapat membaca data; hanya server yang dapat mengaksesnya.
+7. **Row Level Security aktif di semua tabel tanpa policy.** Peran database selain pemilik tabel tidak dapat membaca data.
 
 ## 5. Arsitektur backend
 
@@ -159,9 +170,9 @@ flowchart TD
   B --> D[Modul layanan di server]
   C --> D
   D --> E[Prisma]
-  E --> F[(PostgreSQL di Supabase)]
-  A --> G[Supabase Auth]
-  C -. memeriksa sesi login .-> G
+  E --> F[(PostgreSQL di Neon)]
+  C -. memeriksa sesi login .-> G[Modul login]
+  G --> E
 ```
 
 | Lapisan | Teknologi | Tugas |
@@ -170,8 +181,8 @@ flowchart TD
 | API | Route Handlers | Validasi input, cek login dan peran |
 | Logika | Modul layanan di server | Aturan stok, total harga, dan pesanan |
 | Akses data | Prisma | Query dan migrasi |
-| Database | PostgreSQL di Supabase | Penyimpanan data |
-| Login | Supabase Auth | Pendaftaran, login, dan sesi |
+| Database | PostgreSQL di Neon, dibuat lewat Vercel | Penyimpanan data |
+| Login | Modul sendiri: hash scrypt dan cookie sesi | Pendaftaran, login, dan sesi |
 | Hosting | Vercel | Menjalankan aplikasi |
 
 Browser tidak mengakses tabel secara langsung. Semua akses data melewati server.
@@ -180,6 +191,8 @@ Browser tidak mengakses tabel secara langsung. Semua akses data melewati server.
 
 | Metode | Endpoint | Fungsi | Akses |
 |---|---|---|---|
+| POST | `/api/auth/register`, `/api/auth/login`, `/api/auth/logout` | Daftar, masuk, keluar | Semua |
+| GET | `/api/auth/me` | Pengguna yang sedang masuk | Semua |
 | GET | `/api/products` | Daftar produk, dengan `q`, `category`, `limit`, `skip` | Semua |
 | GET | `/api/products/:id` | Detail produk | Semua |
 | GET | `/api/categories` | Daftar kategori | Semua |
@@ -195,6 +208,10 @@ Browser tidak mengakses tabel secara langsung. Semua akses data melewati server.
 | POST, PATCH | `/api/admin/products` dan `/api/admin/products/:id` | Tambah, ubah, nonaktifkan produk | Admin |
 | GET, PATCH | `/api/admin/orders` dan `/api/admin/orders/:id` | Lihat pesanan, ubah status | Admin |
 | GET, PATCH | `/api/admin/messages` dan `/api/admin/messages/:id` | Lihat dan tandai pesan | Admin |
+
+Percobaan masuk dibatasi 5 kali salah per akun, lalu akun menunggu 5 menit. Pendaftaran dibatasi 50 akun secara keseluruhan dalam 10 menit.
+
+Form kontak dibatasi 3 pesan per email dan 50 pesan secara keseluruhan dalam 10 menit.
 
 Kode kesalahan: `400` input tidak valid, `401` belum login, `403` tidak berhak, `404` tidak ditemukan, `409` stok tidak cukup, `429` terlalu banyak permintaan.
 
@@ -218,6 +235,8 @@ Use Case, Activity, dan Sequence Diagram: [uml-shophub.drawio](uml-shophub.drawi
 - Peran dan kepemilikan data diperiksa di server pada setiap permintaan.
 - Semua input divalidasi di server.
 - Kunci dan URL database disimpan di environment variable, tidak di repository.
+- Password disimpan sebagai hash scrypt dengan salt acak.
+- Cookie sesi memakai `HttpOnly`, `Secure`, dan `SameSite=Lax`.
 - Peran `admin` tidak dapat dipilih sendiri saat mendaftar.
 
 ## 9. Halaman yang perlu ditambahkan
@@ -229,4 +248,4 @@ Rancangan tampilannya: [wireframe-shophub.drawio](wireframe-shophub.drawio)
 ## 10. Yang perlu dipastikan sebelum implementasi
 
 - Apakah dosen mewajibkan database tertentu, misalnya MySQL.
-- Batas paket gratis Supabase dan fasilitas backup-nya, karena backup termasuk ketentuan Tahap 4.
+- Batas paket gratis Neon dan fasilitas backup-nya, karena backup termasuk ketentuan Tahap 4.

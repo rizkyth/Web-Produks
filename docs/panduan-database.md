@@ -5,21 +5,23 @@
 | **Tahap** | Tahap 3, Pengembangan dan Pengujian |
 | **Dokumen terkait** | [Perancangan database dan backend](perancangan-database-dan-backend.md) |
 
-Database memakai PostgreSQL di Supabase dan diakses lewat Prisma 7.
+Database memakai PostgreSQL di Neon, dibuat lewat Vercel, dan diakses dengan Prisma 7.
 
-## 1. Buat proyek Supabase
+## 1. Buat database di Vercel
 
-1. Daftar atau masuk di <https://supabase.com>, lalu buat proyek baru.
-2. Buat password database yang hanya berisi huruf dan angka, lalu simpan di tempat aman. Simbol seperti `@` atau `#` harus diubah dulu agar dapat dipakai di alamat koneksi.
-3. Pilih region yang dekat, misalnya Singapore.
+1. Buka proyek ShopHub di <https://vercel.com>, lalu pilih tab **Storage**.
+2. Buat database baru dan pilih **Neon**.
+3. Pilih region yang dekat, misalnya Singapore, dan paket gratis. Jangan aktifkan layanan **Auth**, karena login sudah dibuat di aplikasi.
+4. Hubungkan database ke proyek ini. Vercel mengisi `DATABASE_URL` dan `DATABASE_URL_UNPOOLED` untuk situs live secara otomatis.
+5. Jika ditawari login database memakai token (OIDC), jangan dipilih. Aplikasi ini memakai alamat koneksi dengan password.
 
-## 2. Isi file `.env`
+## 2. Isi file `.env.local` di laptop
 
-1. Salin `.env.example` menjadi `.env` di folder proyek.
-2. Di Supabase, klik **Connect**, lalu salin alamat untuk **Transaction pooler** (port 6543) ke `DATABASE_URL` dan **Session pooler** (port 5432) ke `DIRECT_URL`.
-3. Ganti bagian password dengan password database, dan pertahankan `?sslmode=require&uselibpqcompat=true` di akhir kedua alamat.
+1. Di halaman database pada tab **Storage**, buka bagian **.env.local**, tampilkan isinya, lalu salin.
+2. Buat file `.env.local` di folder proyek dan tempel isinya.
+3. Pastikan ada `DATABASE_URL` dan `DATABASE_URL_UNPOOLED`. Contohnya ada di `.env.example`.
 
-File `.env` berisi password. Jangan di-commit atau dikirim ke siapa pun. File ini sudah diabaikan oleh Git.
+File `.env.local` berisi password database. Jangan di-commit atau dikirim ke siapa pun. File ini sudah diabaikan oleh Git.
 
 ## 3. Buat tabel dan impor data
 
@@ -45,5 +47,5 @@ Impor hanya berjalan jika database masih kosong. Jika dijalankan lagi, tidak ada
 
 1. Ubah `prisma/schema.prisma`.
 2. Buat migrasi baru di folder `prisma/migrations`. Jangan mengubah migrasi yang sudah dijalankan.
-3. Untuk tabel baru, tambahkan `ENABLE ROW LEVEL SECURITY` di migrasinya. Tanpa itu, tabel dapat dibaca lewat API publik Supabase.
+3. Untuk tabel baru, tambahkan `ENABLE ROW LEVEL SECURITY` di migrasinya. Tujuannya agar tabel tetap tertutup jika Data API Neon diaktifkan.
 4. Jalankan `npm run db:deploy`, lalu `npx prisma generate`.
