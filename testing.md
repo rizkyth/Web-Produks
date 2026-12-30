@@ -447,10 +447,50 @@ Jalankan dengan `npm test`. Uji integrasi membuat PostgreSQL sementara di memori
 | BUG-010 | Tombol keranjang di kartu produk tidak berfungsi dan hanya terlihat saat kursor di atasnya | Ditutup |
 | BUG-011 | Produk dengan stok di bawah minimal pembelian tidak diberi keterangan | Ditutup |
 
-### 10.4 Belum diuji
+### 10.4 Kecepatan halaman (KNF-01)
 
-- KNF-01, kecepatan halaman: diukur setelah situs online.
-- KNF-08, Edge dan Firefox: baru diuji di browser berbasis Chromium.
+Diukur dengan Lighthouse 13.9.1 di Edge 159 pada build produksi dan database lokal. Setiap halaman diukur tiga kali; angka di tabel adalah nilai tengah. Mode HP menyimulasikan jaringan dan prosesor yang lambat. Target: konten utama (LCP) tampil dalam 3 detik.
+
+| Halaman | Mode | Skor | Konten pertama (FCP) | Konten utama (LCP) | Hasil |
+|---|---|---|---|---|---|
+| Beranda | HP | 88 | 0,9 detik | 3,8 detik | **Belum memenuhi** |
+| Katalog | HP | 98 | 0,9 detik | 2,3 detik | Lolos |
+| Detail produk | HP | 99 | 0,9 detik | 2,2 detik | Lolos |
+| Beranda | Laptop | 99 | 0,3 detik | 0,8 detik | Lolos |
+| Katalog | Laptop | 100 | 0,3 detik | 0,6 detik | Lolos |
+| Detail produk | Laptop | 100 | 0,3 detik | 0,5 detik | Lolos |
+
+Tata letak tidak bergeser saat dimuat (CLS 0) di semua halaman. Ukuran ini belum termasuk jarak ke server dan database online, jadi perlu diulang setelah situs online.
+
+### 10.5 Kompatibilitas browser (KNF-08)
+
+Alur berikut dijalankan otomatis di Edge 159 dan Firefox 162 pada build produksi. Semuanya lolos di kedua browser, tanpa error di konsol.
+
+| Kode | Alur | Edge | Firefox |
+|---|---|---|---|
+| TC-BRW-01 | Beranda menampilkan produk dan angka toko | Lolos | Lolos |
+| TC-BRW-02 | Pencarian dan filter kategori | Lolos | Lolos |
+| TC-BRW-03 | Daftar akun, masuk, dan keluar | Lolos | Lolos |
+| TC-BRW-04 | Simpan produk ke wishlist | Lolos | Lolos |
+| TC-BRW-05 | Keranjang, checkout, dan riwayat pesanan | Lolos | Lolos |
+| TC-BRW-06 | Ulasan produk tampil (mengirim ulasan tidak diuji) | Lolos | Lolos |
+| TC-BRW-07 | Kirim pesan kontak | Lolos | Lolos |
+| TC-BRW-08 | Ganti tema | Lolos | Lolos |
+| TC-BRW-09 | Admin melihat pesan, pesanan, dan produk (mengubah data tidak diuji) | Lolos | Lolos |
+| TC-BRW-10 | Tujuh halaman tidak melebar keluar layar pada 375, 768, dan 1280 piksel | Lolos | Lolos |
+
+Chrome tidak terpasang di laptop pengujian. Edge memakai mesin yang sama (Chromium), tetapi Chrome sendiri belum diuji.
+
+### 10.6 Cacat terbuka
+
+| ID | Deskripsi | Status |
+|---|---|---|
+| BUG-012 | KNF-01: konten utama beranda di mode HP tampil 3,8 detik karena teks pembuka baru terlihat setelah animasi JavaScript berjalan | Terbuka |
+
+### 10.7 Belum diuji
+
+- KNF-01 pada situs online, sesuai cara uji di dokumen kebutuhan.
+- KNF-08 di Chrome.
 - KNF-10, pencadangan dan pemulihan database.
 
 ---
